@@ -1,0 +1,82 @@
+
+# AIOps Incident Intelligence Platform
+
+An AI-powered incident intelligence platform designed to improve
+incident detection, log analysis, and root-cause investigation
+in distributed software systems.
+
+## Problem Statement
+
+Modern distributed systems generate large volumes of application
+logs and operational events. Identifying anomalies and investigating
+production incidents manually can be time-consuming and complex.
+
+This project aims to combine backend engineering, machine learning,
+and generative AI to assist engineers in detecting and investigating
+system incidents efficiently.
+
+## Project Objectives
+
+- Build a scalable application log ingestion pipeline.
+- Detect anomalous system behavior using machine learning.
+- Automate incident classification and severity assessment.
+- Enable AI-assisted root-cause investigation.
+- Retrieve relevant historical incidents and troubleshooting knowledge.
+- Evaluate detection accuracy, latency, and system performance.
+
+## Planned Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend | Java, Spring Boot |
+| Machine Learning | Python, scikit-learn |
+| ML Service | FastAPI |
+| Database | PostgreSQL |
+| Vector Search | pgvector |
+| AI Integration | LLM, Retrieval-Augmented Generation |
+| Containerization | Docker |
+| Cloud Infrastructure | AWS |
+| Observability | Prometheus, Grafana |
+| CI/CD | GitHub Actions |
+| Testing | JUnit, Mockito, Pytest |
+
+## Research Objectives
+
+The project will investigate the effectiveness of rule-based
+and machine learning approaches for anomaly detection in
+distributed software systems.
+
+Planned evaluation metrics:
+
+- Precision
+- Recall
+- F1-score
+- False-positive rate
+- Inference latency
+
+## Development Roadmap
+
+- [ ] Project foundation and architecture
+- [ ] Backend service initialization
+- [ ] Log ingestion and processing
+- [ ] Rule-based incident detection
+- [ ] Machine learning anomaly detection
+- [ ] AI-assisted incident investigation
+- [ ] Monitoring and observability
+- [ ] Cloud deployment and CI/CD
+- [ ] Experimental evaluation
+- [ ] Documentation and stable release
+
+## Data Privacy
+
+This project uses publicly available or synthetically generated
+datasets. No proprietary source code, confidential production logs,
+customer information, or credentials will be included.
+
+## Project Status
+
+Active development — December 2026.
+
+## Author
+
+Kumbam Parikshith Reddy

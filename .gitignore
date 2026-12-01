@@ -1,0 +1,59 @@
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Java
+*.class
+target/
+build/
+.gradle/
+
+# IDE configurations
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+
+# Application logs
+*.log
+logs/
+
+# Test coverage
+.coverage
+htmlcov/
+coverage/
+
+# Machine learning artifacts
+*.pkl
+*.joblib
+*.onnx
+
+# Local datasets
+datasets/raw/
+datasets/processed/
+
+# Temporary files
+*.tmp
+*.swp
