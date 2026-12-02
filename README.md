@@ -56,8 +56,9 @@ Planned evaluation metrics:
 
 ## Development Roadmap
 
-- [ ] Project foundation and architecture
-- [ ] Backend service initialization
+- [x] Project foundation and architecture
+- [x] Backend service initialization
+- [ ] Log ingestion and processing
 - [ ] Log ingestion and processing
 - [ ] Rule-based incident detection
 - [ ] Machine learning anomaly detection
@@ -72,6 +73,20 @@ Planned evaluation metrics:
 This project uses publicly available or synthetically generated
 datasets. No proprietary source code, confidential production logs,
 customer information, or credentials will be included.
+
+## Project Modules
+
+| Module | Description | Status |
+|---|---|---|
+| [Backend](backend/README.md) | Spring Boot application and REST APIs | In development |
+| ML Service | Machine learning anomaly detection | Planned |
+| Infrastructure | Containerization and cloud deployment | Planned |
+
+## Documentation
+
+- [System Architecture](docs/architecture.md)
+- [System Requirements](docs/requirements.md)
+- [Backend Development Guide](backend/README.md)
 
 ## Project Status
 

@@ -1,0 +1,142 @@
+
+# AIOps Backend Service
+
+The backend service provides the core application infrastructure
+for the AIOps Incident Intelligence Platform.
+
+It is responsible for log ingestion, validation, incident
+management, anomaly detection coordination, and operational
+monitoring.
+
+## Technology Stack
+
+| Technology | Version |
+|---|---|
+| Java | 21 LTS |
+| Spring Boot | 4.2.0 |
+| Gradle | 9.9.3 |
+| Build Tool | Gradle Wrapper |
+| Web Framework | Spring Web MVC |
+| Monitoring | Spring Boot Actuator |
+| Testing | JUnit 5, MockMvc |
+
+## Prerequisites
+
+- Java Development Kit (JDK) 21
+- Git
+- Internet access for initial dependency downloads
+
+A global Gradle installation is not required.
+
+## Local Development Setup
+
+Clone the repository:
+
+```bash
+git clone https://github.com/ParikshithReddyK/aiops-incident-intelligence-platform.git
+
+cd aiops-incident-intelligence-platform/backend
+```
+
+For macOS users with multiple Java versions:
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export PATH="$JAVA_HOME/bin:$PATH"
+```
+
+Verify the Java and Gradle versions:
+
+```bash
+java -version
+./gradlew --version
+```
+
+## Build the Application
+
+```bash
+./gradlew clean build
+```
+
+## Run the Application
+
+```bash
+./gradlew bootRun
+```
+
+The application runs on port 8080 by default.
+
+## Available API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /actuator/health | Overall application health |
+| GET | /actuator/health/liveness | Application liveness |
+| GET | /actuator/health/readiness | Application readiness |
+
+Example request:
+
+```bash
+curl -i http://localhost:8080/actuator/health
+```
+
+Example response:
+
+```json
+{
+  "groups": ["liveness", "readiness"],
+  "status": "UP"
+}
+```
+
+## Automated Testing
+
+Execute all automated tests:
+
+```bash
+./gradlew clean test
+```
+
+The test report is generated at:
+
+`build/reports/tests/test/index.html`
+
+Current test coverage includes:
+
+- Application context initialization
+- Overall application health
+- Liveness probe verification
+- Readiness probe verification
+- Internal health details protection
+
+## Application Configuration
+
+Application settings are maintained in:
+
+`src/main/resources/application.properties`
+
+The current configuration exposes only the Actuator health
+endpoint and prevents disclosure of internal health details.
+
+## Current Implementation
+
+- [x] Spring Boot application initialization
+- [x] Java 21 toolchain configuration
+- [x] Gradle Wrapper configuration
+- [x] Application health monitoring
+- [x] Liveness and readiness probes
+- [x] Automated health endpoint integration tests
+- [ ] Log ingestion API
+- [ ] Request validation and exception handling
+- [ ] Database persistence
+- [ ] Rule-based incident detection
+- [ ] Machine learning service integration
+- [ ] AI-assisted incident investigation
+
+## Development Status
+
+Version: 0.0.1-SNAPSHOT
+
+Status: Active development
+
+Last updated: December 2, 2026
