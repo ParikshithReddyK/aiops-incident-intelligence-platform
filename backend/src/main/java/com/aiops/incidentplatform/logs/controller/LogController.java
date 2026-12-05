@@ -2,14 +2,23 @@ package com.aiops.incidentplatform.logs.controller;
 
 import com.aiops.incidentplatform.logs.dto.LogIngestionRequest;
 import com.aiops.incidentplatform.logs.dto.LogIngestionResponse;
+import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.service.LogService;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/logs")
@@ -31,5 +40,27 @@ public class LogController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<LogIngestionResponse>> getLogs(
+            @RequestParam(name = "level", required = false)
+            LogLevel level,
+
+            @RequestParam(name = "serviceName", required = false)
+            String serviceName) {
+
+        return ResponseEntity.ok(
+                logService.getLogs(level, serviceName)
+        );
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<LogIngestionResponse> getLogById(
+            @PathVariable("id") UUID id) {
+
+        return ResponseEntity.of(
+                logService.getLogById(id)
+        );
     }
 }
