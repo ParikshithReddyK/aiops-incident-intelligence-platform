@@ -87,6 +87,7 @@ customer information, or credentials will be included.
 - [System Architecture](docs/architecture.md)
 - [System Requirements](docs/requirements.md)
 - [Backend Development Guide](backend/README.md)
+- [API Reference](docs/api-reference.md)
 
 ## Project Status
 

@@ -126,8 +126,12 @@ endpoint and prevents disclosure of internal health details.
 - [x] Application health monitoring
 - [x] Liveness and readiness probes
 - [x] Automated health endpoint integration tests
-- [ ] Log ingestion API
-- [ ] Request validation and exception handling
+- [x] Log ingestion API
+- [x] Request validation and exception handling
+- [x] Log retrieval by UUID
+- [x] Log filtering by level and service name
+- [x] Log ingestion unit and integration tests
+- [x] Retrieval and exception handling integration tests
 - [ ] Database persistence
 - [ ] Rule-based incident detection
 - [ ] Machine learning service integration
@@ -140,3 +144,9 @@ Version: 0.0.1-SNAPSHOT
 Status: Active development
 
 Last updated: December 2, 2026
+
+
+## API Documentation
+
+See the [API Reference](../docs/api-reference.md)
+for endpoint details, request fields and error responses.
