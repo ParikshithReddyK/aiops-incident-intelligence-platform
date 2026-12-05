@@ -4,6 +4,7 @@ import com.aiops.incidentplatform.logs.dto.LogIngestionRequest;
 import com.aiops.incidentplatform.logs.dto.LogIngestionResponse;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.service.LogService;
+import com.aiops.incidentplatform.logs.exception.LogNotFoundException;
 
 import jakarta.validation.Valid;
 
@@ -56,11 +57,13 @@ public class LogController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<LogIngestionResponse> getLogById(
-            @PathVariable("id") UUID id) {
+public ResponseEntity<LogIngestionResponse> getLogById(
+        @PathVariable("id") UUID id) {
 
-        return ResponseEntity.of(
-                logService.getLogById(id)
-        );
+    LogIngestionResponse response = logService.getLogById(id)
+            .orElseThrow(() -> new LogNotFoundException(id));
+
+    return ResponseEntity.ok(response);
+
     }
 }
