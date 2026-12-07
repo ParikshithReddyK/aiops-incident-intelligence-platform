@@ -1,6 +1,7 @@
 package com.aiops.incidentplatform.logs.controller;
 
 import com.aiops.incidentplatform.logs.dto.LogIngestionRequest;
+import com.aiops.incidentplatform.logs.dto.LogPageResponse;
 import com.aiops.incidentplatform.logs.dto.LogIngestionResponse;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.service.LogService;
@@ -30,6 +31,41 @@ public class LogController {
     public LogController(LogService logService) {
         this.logService = logService;
     }
+
+
+@GetMapping("/page")
+public ResponseEntity<LogPageResponse> getPaginatedLogs(
+
+        @RequestParam(name = "level", required = false)
+        LogLevel level,
+
+        @RequestParam(name = "serviceName", required = false)
+        String serviceName,
+
+        @RequestParam(name = "page", defaultValue = "0")
+        int page,
+
+        @RequestParam(name = "size", defaultValue = "20")
+        int size,
+
+        @RequestParam(name = "sortBy", defaultValue = "receivedAt")
+        String sortBy,
+
+        @RequestParam(name = "direction", defaultValue = "DESC")
+        String direction) {
+
+    return ResponseEntity.ok(
+            logService.getPaginatedLogs(
+                    level,
+                    serviceName,
+                    page,
+                    size,
+                    sortBy,
+                    direction
+            )
+    );
+}
+
 
     @PostMapping
     public ResponseEntity<LogIngestionResponse> ingestLog(

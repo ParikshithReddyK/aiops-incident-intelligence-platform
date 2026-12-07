@@ -4,6 +4,8 @@ import com.aiops.incidentplatform.logs.exception.LogNotFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import com.aiops.incidentplatform.logs.exception.InvalidLogQueryException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -41,6 +43,22 @@ public class GlobalExceptionHandler {
                 errors
         );
     }
+
+
+@ExceptionHandler(InvalidLogQueryException.class)
+public ResponseEntity<ApiErrorResponse> handleInvalidLogQuery(
+        InvalidLogQueryException ex,
+        HttpServletRequest request) {
+
+    return buildResponse(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_LOG_QUERY",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+}
+
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidRequestBody(

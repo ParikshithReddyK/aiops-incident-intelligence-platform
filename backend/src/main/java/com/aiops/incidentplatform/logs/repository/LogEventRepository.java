@@ -4,6 +4,8 @@ package com.aiops.incidentplatform.logs.repository;
 import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -27,5 +29,21 @@ public interface LogEventRepository
             LogLevel level,
             String serviceName,
             Sort sort
+    );
+
+    Page<LogEventEntity> findByLevel(
+            LogLevel level,
+            Pageable pageable
+    );
+
+    Page<LogEventEntity> findByServiceName(
+            String serviceName,
+            Pageable pageable
+    );
+
+    Page<LogEventEntity> findByLevelAndServiceName(
+            LogLevel level,
+            String serviceName,
+            Pageable pageable
     );
 }
