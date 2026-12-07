@@ -58,6 +58,7 @@ Planned evaluation metrics:
 
 - [x] Project foundation and architecture
 - [x] Backend service initialization
+- [x] PostgreSQL database integration
 - [ ] Log ingestion and processing
 - [ ] Log ingestion and processing
 - [ ] Rule-based incident detection
@@ -85,6 +86,7 @@ customer information, or credentials will be included.
 ## Documentation
 
 - [System Architecture](docs/architecture.md)
+- [Database Setup](docs/database-setup.md)
 - [System Requirements](docs/requirements.md)
 - [Backend Development Guide](backend/README.md)
 - [API Reference](docs/api-reference.md)

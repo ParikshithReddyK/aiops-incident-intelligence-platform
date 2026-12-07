@@ -66,6 +66,16 @@ java -version
 
 The application runs on port 8080 by default.
 
+# Run from the repository root
+docker compose up -d
+
+set -a
+source .env
+set +a
+
+cd backend
+./gradlew bootRun
+
 ## Available API Endpoints
 
 | Method | Endpoint | Description |
@@ -132,7 +142,11 @@ endpoint and prevents disclosure of internal health details.
 - [x] Log filtering by level and service name
 - [x] Log ingestion unit and integration tests
 - [x] Retrieval and exception handling integration tests
-- [ ] Database persistence
+- [x] PostgreSQL database persistence
+- [x] Spring Data JPA repositories
+- [x] Flyway database migrations
+- [x] Testcontainers integration testing
+- [ ] Log pagination and retention policies
 - [ ] Rule-based incident detection
 - [ ] Machine learning service integration
 - [ ] AI-assisted incident investigation

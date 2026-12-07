@@ -10,6 +10,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import com.aiops.incidentplatform.logs.entity.LogEventEntity;
+import com.aiops.incidentplatform.logs.model.LogLevel;
+import com.aiops.incidentplatform.logs.repository.LogEventRepository;
+
+import java.time.Instant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 import java.util.UUID;
@@ -18,13 +25,19 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+
+
 @SpringBootTest
 @Import(PostgresTestConfiguration.class)
 @AutoConfigureMockMvc
+
 class LogRetrievalIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+private LogEventRepository logEventRepository;
 
     @Test
     void shouldRetrieveAllLogs() throws Exception {
@@ -128,6 +141,69 @@ class LogRetrievalIntegrationTest {
                 .andExpect(jsonPath("$.code")
                         .value("INVALID_PARAMETER"));
     }
+
+    
+@Test
+void shouldPersistLogInDatabase() throws Exception {
+
+    String serviceName = uniqueServiceName();
+    String id = createLog(serviceName, "ERROR");
+
+    LogEventEntity entity = logEventRepository
+            .findById(UUID.fromString(id))
+            .orElseThrow();
+
+    assertEquals(serviceName, entity.getServiceName());
+    assertEquals(LogLevel.ERROR, entity.getLevel());
+    assertEquals(
+            "Synthetic application log",
+            entity.getMessage()
+    );
+    assertEquals(
+            Instant.parse("2026-12-05T06:30:00Z"),
+            entity.getTimestamp()
+    );
+}
+
+
+
+@Test
+void shouldRetrievePersistedLogsInDescendingOrder()
+        throws Exception {
+
+    String serviceName = uniqueServiceName();
+
+    UUID olderId = UUID.randomUUID();
+    UUID newerId = UUID.randomUUID();
+
+    logEventRepository.save(new LogEventEntity(
+            olderId,
+            serviceName,
+            LogLevel.ERROR,
+            "Older event",
+            Instant.parse("2026-12-06T06:00:00Z"),
+            Instant.parse("2026-12-06T06:01:00Z")
+    ));
+
+    logEventRepository.save(new LogEventEntity(
+            newerId,
+            serviceName,
+            LogLevel.ERROR,
+            "Newer event",
+            Instant.parse("2026-12-06T06:05:00Z"),
+            Instant.parse("2026-12-06T06:06:00Z")
+    ));
+
+    mockMvc.perform(get("/api/v1/logs")
+                    .param("serviceName", serviceName))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(jsonPath("$[0].id")
+                    .value(newerId.toString()))
+            .andExpect(jsonPath("$[1].id")
+                    .value(olderId.toString()));
+}
+
 
     @Test
     void shouldReturnFieldValidationErrors() throws Exception {
