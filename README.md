@@ -59,8 +59,19 @@ Planned evaluation metrics:
 - [x] Project foundation and architecture
 - [x] Backend service initialization
 - [x] PostgreSQL database integration
+
+- [x] Persistent PostgreSQL log storage
+- [x] Database-level pagination
+- [x] Configurable sorting
+- [x] Dynamic JPA Specifications
+- [x] Time-range filtering
+- [x] Query parameter validation
+- [x] PostgreSQL timestamp indexing
+- [x] Automated integration testing
+- [ ] Incident correlation engine
+- [ ] Machine learning anomaly detection
 - [ ] Log ingestion and processing
-- [ ] Log ingestion and processing
+
 - [ ] Rule-based incident detection
 - [ ] Machine learning anomaly detection
 - [ ] AI-assisted incident investigation
