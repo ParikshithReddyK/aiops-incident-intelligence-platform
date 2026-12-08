@@ -52,7 +52,13 @@ public ResponseEntity<LogPageResponse> getPaginatedLogs(
         String sortBy,
 
         @RequestParam(name = "direction", defaultValue = "DESC")
-        String direction) {
+        String direction,
+
+        @RequestParam(name = "from", required = false)
+        String from,
+
+        @RequestParam(name = "to", required = false)
+        String to) {
 
     return ResponseEntity.ok(
             logService.getPaginatedLogs(
@@ -61,10 +67,13 @@ public ResponseEntity<LogPageResponse> getPaginatedLogs(
                     page,
                     size,
                     sortBy,
-                    direction
+                    direction,
+                    from,
+                    to
             )
     );
 }
+
 
 
     @PostMapping

@@ -1,6 +1,8 @@
 
 package com.aiops.incidentplatform.logs.repository;
 
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
 import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 
@@ -13,7 +15,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface LogEventRepository
-        extends JpaRepository<LogEventEntity, UUID> {
+        extends JpaRepository<LogEventEntity, UUID>,
+                JpaSpecificationExecutor<LogEventEntity> {
 
     List<LogEventEntity> findByLevel(
             LogLevel level,

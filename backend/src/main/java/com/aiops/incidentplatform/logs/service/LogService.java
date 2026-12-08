@@ -2,6 +2,9 @@
 package com.aiops.incidentplatform.logs.service;
 
 import com.aiops.incidentplatform.logs.dto.LogIngestionRequest;
+import com.aiops.incidentplatform.logs.specification.LogEventSpecification;
+
+import java.time.format.DateTimeParseException;
 import com.aiops.incidentplatform.logs.dto.LogIngestionResponse;
 import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogEvent;
@@ -36,6 +39,40 @@ public class LogService {
             Sort.Order.desc("receivedAt"),
             Sort.Order.asc("id")
     );
+
+
+
+private Instant parseTimestamp(
+        String value,
+        String parameterName) {
+
+    if (value == null) {
+        return null;
+    }
+
+    Instant timestamp;
+
+    try {
+        timestamp = Instant.parse(value);
+    } catch (DateTimeParseException ex) {
+        throw new InvalidLogQueryException(
+                "Invalid '" + parameterName
+                        + "' timestamp. Expected ISO-8601 format"
+                        + ", for example 2026-12-06T00:00:00Z"
+        );
+    }
+
+    if (timestamp.getNano() % 1000 != 0) {
+        throw new InvalidLogQueryException(
+                "'" + parameterName
+                        + "' timestamp must not exceed"
+                        + " microsecond precision"
+        );
+    }
+
+    return timestamp;
+}
+
 
     private static final int MAX_PAGE_SIZE = 100;
 
@@ -136,7 +173,9 @@ public LogPageResponse getPaginatedLogs(
         int page,
         int size,
         String sortBy,
-        String direction) {
+        String direction,
+        String from,
+        String to) {
 
     if (page < 0) {
         throw new InvalidLogQueryException(
@@ -174,6 +213,18 @@ public LogPageResponse getPaginatedLogs(
         );
     }
 
+    Instant fromTimestamp = parseTimestamp(from, "from");
+    Instant toTimestamp = parseTimestamp(to, "to");
+
+    if (fromTimestamp != null
+            && toTimestamp != null
+            && !fromTimestamp.isBefore(toTimestamp)) {
+
+        throw new InvalidLogQueryException(
+                "'from' timestamp must be before 'to' timestamp"
+        );
+    }
+
     Sort sort = Sort.by(
             new Sort.Order(sortDirection, sortBy),
             Sort.Order.asc("id")
@@ -181,34 +232,15 @@ public LogPageResponse getPaginatedLogs(
 
     Pageable pageable = PageRequest.of(page, size, sort);
 
-    Page<LogEventEntity> logs;
-
-    if (level != null && serviceName != null) {
-
-        logs = logEventRepository.findByLevelAndServiceName(
-                level,
-                serviceName.trim(),
-                pageable
-        );
-
-    } else if (level != null) {
-
-        logs = logEventRepository.findByLevel(
-                level,
-                pageable
-        );
-
-    } else if (serviceName != null) {
-
-        logs = logEventRepository.findByServiceName(
-                serviceName.trim(),
-                pageable
-        );
-
-    } else {
-
-        logs = logEventRepository.findAll(pageable);
-    }
+    Page<LogEventEntity> logs = logEventRepository.findAll(
+            LogEventSpecification.withFilters(
+                    level,
+                    serviceName,
+                    fromTimestamp,
+                    toTimestamp
+            ),
+            pageable
+    );
 
     return new LogPageResponse(
             logs.getContent()
