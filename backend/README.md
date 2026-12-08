@@ -164,3 +164,29 @@ Last updated: December 2, 2026
 
 See the [API Reference](../docs/api-reference.md)
 for endpoint details, request fields and error responses.
+
+
+
+## Incident Detection Configuration
+
+The platform supports externally configurable incident
+detection settings using Spring Boot configuration properties.
+
+| Environment Variable | Default |
+|---|---|
+| AIOPS_DETECTION_ENABLED | true |
+| AIOPS_ERROR_THRESHOLD | 50 |
+| AIOPS_ERROR_WINDOW_MINUTES | 5 |
+| AIOPS_ERROR_SEVERITY | HIGH |
+
+Configuration values are validated during application startup.
+
+Invalid thresholds, window sizes or severity values
+prevent the application from starting.
+
+The initial detection rule evaluates ERROR-level events
+within configurable time windows.
+
+Automatic incident creation is implemented separately
+in the detection engine.
+
