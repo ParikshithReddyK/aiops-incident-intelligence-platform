@@ -1,0 +1,64 @@
+
+package com.aiops.incidentplatform.incidents.controller;
+
+import com.aiops.incidentplatform.incidents.dto.IncidentPageResponse;
+import com.aiops.incidentplatform.incidents.dto.IncidentResponse;
+import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
+import com.aiops.incidentplatform.incidents.model.IncidentStatus;
+import com.aiops.incidentplatform.incidents.service.IncidentService;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/incidents")
+public class IncidentController {
+
+    private final IncidentService incidentService;
+
+    public IncidentController(
+            IncidentService incidentService) {
+
+        this.incidentService = incidentService;
+    }
+
+    @GetMapping
+    public ResponseEntity<IncidentPageResponse> getIncidents(
+
+            @RequestParam(name = "status", required = false)
+            IncidentStatus status,
+
+            @RequestParam(name = "severity", required = false)
+            IncidentSeverity severity,
+
+            @RequestParam(name = "serviceName", required = false)
+            String serviceName,
+
+            @RequestParam(name = "page", defaultValue = "0")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "20")
+            int size) {
+
+        return ResponseEntity.ok(
+                incidentService.getIncidents(
+                        status,
+                        severity,
+                        serviceName,
+                        page,
+                        size
+                )
+        );
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<IncidentResponse> getIncidentById(
+            @PathVariable("id") UUID id) {
+
+        return ResponseEntity.ok(
+                incidentService.getIncidentById(id)
+        );
+    }
+}

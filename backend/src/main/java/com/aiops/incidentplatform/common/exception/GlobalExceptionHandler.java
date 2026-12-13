@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.aiops.incidentplatform.incidents.exception.IncidentNotFoundException;
+import com.aiops.incidentplatform.incidents.exception.InvalidIncidentQueryException;
+
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -43,6 +46,35 @@ public class GlobalExceptionHandler {
                 errors
         );
     }
+
+
+@ExceptionHandler(IncidentNotFoundException.class)
+public ResponseEntity<ApiErrorResponse> handleIncidentNotFound(
+        IncidentNotFoundException ex,
+        HttpServletRequest request) {
+
+    return buildResponse(
+            HttpStatus.NOT_FOUND,
+            "INCIDENT_NOT_FOUND",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+}
+
+@ExceptionHandler(InvalidIncidentQueryException.class)
+public ResponseEntity<ApiErrorResponse> handleInvalidIncidentQuery(
+        InvalidIncidentQueryException ex,
+        HttpServletRequest request) {
+
+    return buildResponse(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_INCIDENT_QUERY",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+}
 
 
 @ExceptionHandler(InvalidLogQueryException.class)
