@@ -16,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import com.aiops.incidentplatform.incidents.exception.IncidentNotFoundException;
 import com.aiops.incidentplatform.incidents.exception.InvalidIncidentQueryException;
+import com.aiops.incidentplatform.incidents.exception.InvalidIncidentTransitionException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -70,6 +71,21 @@ public ResponseEntity<ApiErrorResponse> handleInvalidIncidentQuery(
     return buildResponse(
             HttpStatus.BAD_REQUEST,
             "INVALID_INCIDENT_QUERY",
+            ex.getMessage(),
+            request.getRequestURI(),
+            Map.of()
+    );
+}
+
+
+@ExceptionHandler(InvalidIncidentTransitionException.class)
+public ResponseEntity<ApiErrorResponse> handleInvalidIncidentTransition(
+        InvalidIncidentTransitionException ex,
+        HttpServletRequest request) {
+
+    return buildResponse(
+            HttpStatus.CONFLICT,
+            "INVALID_INCIDENT_TRANSITION",
             ex.getMessage(),
             request.getRequestURI(),
             Map.of()

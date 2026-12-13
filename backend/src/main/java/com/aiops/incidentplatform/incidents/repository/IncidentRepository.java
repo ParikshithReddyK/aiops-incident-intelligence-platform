@@ -9,6 +9,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.Lock;
+
+import java.util.Optional;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,6 +28,18 @@ public interface IncidentRepository
             Instant windowStart,
             Instant windowEnd
     );
+
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("""
+        SELECT i
+        FROM IncidentEntity i
+        WHERE i.id = :id
+        """)
+Optional<IncidentEntity> findByIdForUpdate(
+        @Param("id") UUID id
+);
+
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

@@ -181,4 +181,90 @@ Filtering and sorting are performed at the database level.
 - The application is intended for local development only.
 
 
+
+## Incident Retrieval APIs
+
+### Retrieve Incidents
+
+GET /api/v1/incidents
+
+Supported query parameters:
+
+| Parameter | Default | Description |
+|---|---|---|
+| status | None | OPEN, ACKNOWLEDGED, RESOLVED |
+| severity | None | LOW, MEDIUM, HIGH, CRITICAL |
+| serviceName | None | Exact service name |
+| page | 0 | Zero-based page number |
+| size | 20 | Page size between 1 and 100 |
+
+Results are sorted by detection time descending,
+with UUID as the secondary sorting field.
+
+All filters are optional and may be combined.
+
+### Retrieve Incident by ID
+
+GET /api/v1/incidents/{id}
+
+Returns the incident details, including severity,
+status, detection rule, event count and detection window.
+
+### Error Handling
+
+- HTTP 404: INCIDENT_NOT_FOUND
+- HTTP 400: INVALID_INCIDENT_QUERY
+- HTTP 400: INVALID_PARAMETER
+
+Incident retrieval uses Spring Data JPA Specifications
+and database-level pagination.
+
+
+## Incident Lifecycle Management
+
+### Acknowledge Incident
+
+PATCH /api/v1/incidents/{id}/acknowledge
+
+Transitions an incident from OPEN to ACKNOWLEDGED.
+
+### Resolve Incident
+
+PATCH /api/v1/incidents/{id}/resolve
+
+Transitions an incident from ACKNOWLEDGED to RESOLVED.
+
+### Lifecycle Rules
+
+OPEN -> ACKNOWLEDGED -> RESOLVED
+
+Only open incidents can be acknowledged.
+
+Only acknowledged incidents can be resolved.
+
+Resolved incidents cannot be reopened in the current
+implementation.
+
+### Response Codes
+
+- HTTP 200: Successful transition
+- HTTP 400: INVALID_PARAMETER
+- HTTP 404: INCIDENT_NOT_FOUND
+- HTTP 409: INVALID_INCIDENT_TRANSITION
+
+### Transaction Management
+
+Lifecycle updates execute inside database transactions.
+
+Pessimistic write locks serialize conflicting updates
+to the same incident.
+
+Hibernate dirty checking persists successful status
+changes.
+
+Authentication, authorization and persistent lifecycle
+audit history are pending.
+
+
+
 Last updated: December 5, 2026

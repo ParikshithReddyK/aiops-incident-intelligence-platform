@@ -10,6 +10,7 @@ import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
 import com.aiops.incidentplatform.incidents.model.IncidentStatus;
 import com.aiops.incidentplatform.incidents.repository.IncidentRepository;
 import com.aiops.incidentplatform.incidents.specification.IncidentSpecification;
+import com.aiops.incidentplatform.incidents.exception.InvalidIncidentTransitionException;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -102,6 +103,49 @@ public class IncidentService {
                 incidents.isLast()
         );
     }
+
+
+@Transactional
+public IncidentResponse acknowledgeIncident(UUID id) {
+
+    IncidentEntity incident = findIncidentForUpdate(id);
+
+    try {
+        incident.acknowledge();
+    } catch (IllegalStateException ex) {
+        throw new InvalidIncidentTransitionException(
+                ex.getMessage()
+        );
+    }
+
+    return toResponse(incident);
+}
+
+@Transactional
+public IncidentResponse resolveIncident(UUID id) {
+
+    IncidentEntity incident = findIncidentForUpdate(id);
+
+    try {
+        incident.resolve();
+    } catch (IllegalStateException ex) {
+        throw new InvalidIncidentTransitionException(
+                ex.getMessage()
+        );
+    }
+
+    return toResponse(incident);
+}
+
+private IncidentEntity findIncidentForUpdate(UUID id) {
+
+    return incidentRepository.findByIdForUpdate(id)
+            .orElseThrow(() ->
+                    new IncidentNotFoundException(id)
+            );
+}
+
+
 
     @Transactional(readOnly = true)
     public IncidentResponse getIncidentById(UUID id) {

@@ -53,6 +53,26 @@ public class IncidentController {
         );
     }
 
+
+@PatchMapping("/{id}/acknowledge")
+public ResponseEntity<IncidentResponse> acknowledgeIncident(
+        @PathVariable("id") UUID id) {
+
+    return ResponseEntity.ok(
+            incidentService.acknowledgeIncident(id)
+    );
+}
+
+@PatchMapping("/{id}/resolve")
+public ResponseEntity<IncidentResponse> resolveIncident(
+        @PathVariable("id") UUID id) {
+
+    return ResponseEntity.ok(
+            incidentService.resolveIncident(id)
+    );
+}
+
+
     @GetMapping("/{id}")
     public ResponseEntity<IncidentResponse> getIncidentById(
             @PathVariable("id") UUID id) {
