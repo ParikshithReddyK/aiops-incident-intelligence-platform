@@ -72,6 +72,17 @@ Planned evaluation metrics:
 - [ ] Machine learning anomaly detection
 - [ ] Log ingestion and processing
 
+- [x] Incident domain model and persistence
+- [x] Incident severity and lifecycle
+- [x] Configurable detection rules
+- [x] Rule-based error-frequency detection
+- [x] Scheduled incident detection
+- [x] Database-level incident deduplication
+- [ ] Incident management REST APIs
+- [ ] Incident correlation
+- [ ] Machine learning anomaly detection
+- [ ] AI-powered root cause analysis
+
 - [ ] Rule-based incident detection
 - [ ] Machine learning anomaly detection
 - [ ] AI-assisted incident investigation

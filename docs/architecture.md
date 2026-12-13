@@ -178,3 +178,81 @@ Version: 0.1
 Status: Proposed architecture under active development.
 
 Last updated: December 1, 2026
+
+## Advanced Log Querying
+
+The log retrieval layer supports database-level pagination,
+configurable sorting and dynamic filtering.
+
+JPA Specifications are used to construct queries based on
+the supplied request parameters.
+
+Supported filters include:
+
+- Log level
+- Service name
+- Event timestamp range
+
+The database executes filtering, sorting and pagination.
+
+The application returns a dedicated pagination response
+containing records and page metadata.
+
+### Database Indexes
+
+- Primary key on id
+- Index on received_at
+- Composite index on level and received_at
+- Composite index on service_name and received_at
+- Index on event_timestamp
+
+Schema changes are managed using Flyway.
+
+### Current Scalability Limitations
+
+- Offset-based pagination can become expensive for deep pages.
+- Total record counts may become expensive for large datasets.
+- Legacy unpaginated retrieval remains available.
+- Log retention and archival policies are not implemented.
+- Database performance benchmarks are pending.
+
+These limitations will be evaluated during future
+performance optimization milestones.
+
+
+## Rule-Based Incident Detection Engine
+
+The detection engine evaluates ERROR-level log events
+within fixed, non-overlapping time windows.
+
+### Detection Workflow
+
+1. The scheduler initiates detection every 30 seconds.
+2. The service calculates the last completed time window.
+3. PostgreSQL aggregates ERROR events by service.
+4. Services meeting the configured threshold are identified.
+5. Incidents are inserted with OPEN status and configured severity.
+6. The database unique constraint prevents duplicate incidents
+   for the same service, rule and time window.
+
+### Configuration
+
+- Default error threshold: 50
+- Default detection window: 5 minutes
+- Default severity: HIGH
+- Rule code: ERROR_FREQUENCY
+
+### Duplicate Prevention
+
+The engine uses PostgreSQL INSERT SELECT with ON CONFLICT
+DO NOTHING to avoid duplicate incident creation.
+
+### Current Limitations
+
+- Scheduling must be explicitly enabled.
+- Detection evaluates only the latest completed window.
+- Historical window recovery is not implemented.
+- Late events may be missed after a window is no longer evaluated.
+- Incidents across different windows are not yet correlated.
+- Existing incident event counts are not automatically updated.
+- Detection currently uses deterministic rules, not ML models.

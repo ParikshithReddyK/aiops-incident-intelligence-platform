@@ -190,3 +190,25 @@ within configurable time windows.
 Automatic incident creation is implemented separately
 in the detection engine.
 
+
+## Automatic Incident Detection
+
+Enable the incident detection scheduler using:
+
+    export AIOPS_DETECTION_SCHEDULING_ENABLED=true
+
+Optional local testing configuration:
+
+    export AIOPS_ERROR_THRESHOLD=3
+    export AIOPS_ERROR_WINDOW_MINUTES=5
+
+Start the backend after loading the database environment
+variables.
+
+The detector evaluates completed time windows every
+30 seconds and creates incidents when a service reaches
+the configured ERROR event threshold.
+
+Duplicate incidents for the same service, rule and
+window are prevented at the database level.
+
