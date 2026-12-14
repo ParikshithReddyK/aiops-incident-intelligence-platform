@@ -11,6 +11,12 @@ import com.aiops.incidentplatform.incidents.model.IncidentStatus;
 import com.aiops.incidentplatform.incidents.repository.IncidentRepository;
 import com.aiops.incidentplatform.incidents.specification.IncidentSpecification;
 import com.aiops.incidentplatform.incidents.exception.InvalidIncidentTransitionException;
+import com.aiops.incidentplatform.incidents.dto.IncidentHistoryResponse;
+import com.aiops.incidentplatform.incidents.entity.IncidentHistoryEntity;
+import com.aiops.incidentplatform.incidents.model.IncidentAction;
+import com.aiops.incidentplatform.incidents.repository.IncidentHistoryRepository;
+
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,13 +37,38 @@ public class IncidentService {
             Sort.Order.asc("id")
     );
 
-    private final IncidentRepository incidentRepository;
+    
+private final IncidentRepository incidentRepository;
 
-    public IncidentService(
-            IncidentRepository incidentRepository) {
+private final IncidentHistoryRepository incidentHistoryRepository;
 
-        this.incidentRepository = incidentRepository;
-    }
+public IncidentService(
+        IncidentRepository incidentRepository,
+        IncidentHistoryRepository incidentHistoryRepository) {
+
+    this.incidentRepository = incidentRepository;
+    this.incidentHistoryRepository =
+            incidentHistoryRepository;
+}
+
+
+private void recordTransition(
+        IncidentEntity incident,
+        IncidentAction action,
+        IncidentStatus previousStatus) {
+
+    IncidentHistoryEntity history =
+            new IncidentHistoryEntity(
+                    incident.getId(),
+                    action,
+                    previousStatus,
+                    incident.getStatus()
+            );
+
+    incidentHistoryRepository.save(history);
+}
+
+
 
     @Transactional(readOnly = true)
     public IncidentPageResponse getIncidents(
@@ -105,10 +136,13 @@ public class IncidentService {
     }
 
 
+
 @Transactional
 public IncidentResponse acknowledgeIncident(UUID id) {
 
     IncidentEntity incident = findIncidentForUpdate(id);
+
+    IncidentStatus previousStatus = incident.getStatus();
 
     try {
         incident.acknowledge();
@@ -118,13 +152,23 @@ public IncidentResponse acknowledgeIncident(UUID id) {
         );
     }
 
+    recordTransition(
+            incident,
+            IncidentAction.ACKNOWLEDGE,
+            previousStatus
+    );
+
     return toResponse(incident);
 }
+
+
 
 @Transactional
 public IncidentResponse resolveIncident(UUID id) {
 
     IncidentEntity incident = findIncidentForUpdate(id);
+
+    IncidentStatus previousStatus = incident.getStatus();
 
     try {
         incident.resolve();
@@ -134,8 +178,40 @@ public IncidentResponse resolveIncident(UUID id) {
         );
     }
 
+    recordTransition(
+            incident,
+            IncidentAction.RESOLVE,
+            previousStatus
+    );
+
     return toResponse(incident);
 }
+
+
+@Transactional(readOnly = true)
+public List<IncidentHistoryResponse> getIncidentHistory(
+        UUID id) {
+
+    if (!incidentRepository.existsById(id)) {
+
+        throw new IncidentNotFoundException(id);
+    }
+
+    return incidentHistoryRepository
+            .findAllByIncidentIdOrderByIdAsc(id)
+            .stream()
+            .map(history -> new IncidentHistoryResponse(
+                    history.getId(),
+                    history.getIncidentId(),
+                    history.getAction(),
+                    history.getPreviousStatus(),
+                    history.getNewStatus(),
+                    history.getTransitionedAt()
+            ))
+            .toList();
+}
+
+
 
 private IncidentEntity findIncidentForUpdate(UUID id) {
 

@@ -9,6 +9,9 @@ import com.aiops.incidentplatform.incidents.service.IncidentService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.aiops.incidentplatform.incidents.dto.IncidentHistoryResponse;
+
+import java.util.List;
 
 import java.util.UUID;
 
@@ -23,6 +26,17 @@ public class IncidentController {
 
         this.incidentService = incidentService;
     }
+
+
+@GetMapping("/{id}/history")
+public ResponseEntity<List<IncidentHistoryResponse>>
+getIncidentHistory(@PathVariable("id") UUID id) {
+
+    return ResponseEntity.ok(
+            incidentService.getIncidentHistory(id)
+    );
+}
+
 
     @GetMapping
     public ResponseEntity<IncidentPageResponse> getIncidents(

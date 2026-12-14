@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.aiops.incidentplatform.incidents.repository.IncidentHistoryRepository;
 
 @SpringBootTest(properties =
         "aiops.detection.scheduling-enabled=false")
@@ -40,6 +41,9 @@ class IncidentLifecycleIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+private IncidentHistoryRepository historyRepository;
 
     @Autowired
     private IncidentRepository repository;
@@ -255,6 +259,14 @@ class IncidentLifecycleIntegrationTest {
         assertPersistedStatus(
                 IncidentStatus.ACKNOWLEDGED
         );
+
+        assertEquals(
+        1,
+        historyRepository
+                .findAllByIncidentIdOrderByIdAsc(
+                        incidentId
+                ).size()
+);
     }
 
     private void acknowledge() throws Exception {

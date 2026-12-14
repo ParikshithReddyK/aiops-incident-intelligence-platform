@@ -265,6 +265,31 @@ changes.
 Authentication, authorization and persistent lifecycle
 audit history are pending.
 
+## Incident Lifecycle History
+
+GET /api/v1/incidents/{id}/history
+
+Returns successful lifecycle transitions in their
+recorded order.
+
+Each history entry includes:
+
+- History ID
+- Incident ID
+- Action
+- Previous status
+- New status
+- Transition timestamp
+
+Response codes:
+
+- HTTP 200: History array, possibly empty
+- HTTP 400: INVALID_PARAMETER
+- HTTP 404: INCIDENT_NOT_FOUND
+
+Rejected lifecycle transitions do not generate history
+entries.
+
 
 
 Last updated: December 5, 2026

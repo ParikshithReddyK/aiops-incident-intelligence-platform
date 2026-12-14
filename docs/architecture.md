@@ -256,3 +256,29 @@ DO NOTHING to avoid duplicate incident creation.
 - Incidents across different windows are not yet correlated.
 - Existing incident event counts are not automatically updated.
 - Detection currently uses deterministic rules, not ML models.
+
+
+## Incident Lifecycle Audit History
+
+Lifecycle transitions are persisted in the
+incident_history table.
+
+The table references the incidents table through a
+foreign key and supports ordered history retrieval.
+
+Incident status updates and history insertion occur
+within the same database transaction.
+
+Pessimistic row locking serializes conflicting
+lifecycle requests.
+
+Current limitations:
+
+- Historical transitions before migration V4 are not
+  reconstructed.
+- Initial detection is recorded in the incident itself.
+- Authentication and actor tracking are pending.
+- History is retained for the lifetime of its parent
+  incident.
+- Tamper-resistant audit retention is not implemented.
+
