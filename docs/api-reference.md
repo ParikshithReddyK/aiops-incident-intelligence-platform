@@ -291,5 +291,39 @@ Rejected lifecycle transitions do not generate history
 entries.
 
 
+## Incident Correlation API
+
+GET /api/v1/incidents/{id}/related
+
+Returns potentially related incidents using service
+identity and temporal proximity.
+
+### Query Parameters
+
+| Parameter | Default | Description |
+|---|---|---|
+| maxGapMinutes | 10 | Maximum gap between windows, 0-60 minutes |
+| page | 0 | Zero-based page number |
+| size | 20 | Page size between 1 and 100 |
+
+Results are ordered by window start ascending,
+with incident UUID as the secondary sorting field.
+
+The response contains reference incident information,
+correlation criteria, related incidents and pagination
+metadata.
+
+### Response Codes
+
+- HTTP 200: Correlation results, possibly empty
+- HTTP 400: INVALID_INCIDENT_QUERY
+- HTTP 400: INVALID_PARAMETER
+- HTTP 404: INCIDENT_NOT_FOUND
+
+This is a read-only endpoint that does not modify
+incident status or persist correlation relationships.
+
+
+
 
 Last updated: December 5, 2026

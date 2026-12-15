@@ -352,4 +352,45 @@ unchanged.
 - Incident correlation is not implemented.
 
 
+## Incident Correlation Foundations
+
+The platform supports deterministic incident correlation
+using service identity and temporal proximity between
+incident detection windows.
+
+The correlation module consists of:
+
+- IncidentCorrelationController
+- IncidentCorrelationService
+- IncidentCorrelationResponse
+
+The service identifies potentially related incidents
+using JPA Specifications and database-level pagination.
+
+### Correlation Criteria
+
+- Incidents must belong to the same service.
+- Detection windows must overlap, touch, or fall
+  within the configured maximum gap.
+- The reference incident is excluded.
+- Different detection rules may be correlated.
+- All lifecycle statuses are eligible.
+- The default maximum gap is 10 minutes.
+- Supported gaps range from 0 to 60 minutes.
+
+Correlation results are calculated dynamically without
+modifying incident records.
+
+### Current Limitations
+
+- Correlation indicates a potential relationship,
+  not a confirmed causal relationship.
+- Cross-service dependency analysis is pending.
+- Persistent incident groups are not implemented.
+- Machine learning correlation is not implemented.
+- Distributed tracing integration is pending.
+- Automated root cause analysis is pending.
+
+
+
 

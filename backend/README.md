@@ -174,6 +174,15 @@ endpoint and prevents disclosure of internal health details.
 - [ ] Machine learning service integration
 - [ ] AI-powered root cause analysis
 
+- [x] Extensible multi-rule detection architecture
+- [x] Independent detection rule transactions
+- [x] Detection rule failure isolation
+- [x] Same-service temporal incident correlation
+- [x] Incident correlation REST API
+- [x] Paginated related incident retrieval
+- [ ] Persistent incident groups
+- [ ] Cross-service dependency correlation
+
 - [x] Configurable error-frequency detection
 - [x] Configurable warning-frequency detection
 - [x] Extensible multi-rule detection architecture

@@ -96,9 +96,19 @@ Planned evaluation metrics:
 - [x] Independent frequency-rule transactions
 - [x] Detection rule failure isolation
 
+- [x] Extensible multi-rule detection architecture
+- [x] Independent detection rule transactions
+- [x] Detection rule failure isolation
+- [x] Same-service temporal incident correlation
+- [x] Incident correlation REST API
+- [x] Paginated related incident retrieval
+- [ ] Persistent incident groups
+- [ ] Cross-service dependency correlation
+- [ ] Machine learning service integration
+
+
 
 - [ ] Rule-based incident detection
-- [ ] Machine learning anomaly detection
 - [ ] AI-assisted incident investigation
 - [ ] Monitoring and observability
 - [ ] Cloud deployment and CI/CD
