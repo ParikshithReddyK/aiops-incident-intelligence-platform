@@ -22,7 +22,12 @@ public record IncidentDetectionProperties(
         @Valid
         @NotNull
         @DefaultValue
-        ErrorFrequency errorFrequency
+        ErrorFrequency errorFrequency,
+
+        @Valid
+        @NotNull
+        @DefaultValue
+        WarningFrequency warningFrequency
 
 ) {
 
@@ -40,6 +45,28 @@ public record IncidentDetectionProperties(
 
             @NotNull
             @DefaultValue("HIGH")
+            IncidentSeverity severity
+
+    ) {
+    }
+
+    public record WarningFrequency(
+
+            @DefaultValue("false")
+            boolean enabled,
+
+            @Min(1)
+            @Max(1000000)
+            @DefaultValue("100")
+            int threshold,
+
+            @Min(1)
+            @Max(60)
+            @DefaultValue("5")
+            int windowMinutes,
+
+            @NotNull
+            @DefaultValue("MEDIUM")
             IncidentSeverity severity
 
     ) {

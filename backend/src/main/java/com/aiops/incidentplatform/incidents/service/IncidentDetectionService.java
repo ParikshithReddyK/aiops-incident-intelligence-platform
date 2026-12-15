@@ -2,7 +2,9 @@
 package com.aiops.incidentplatform.incidents.service;
 
 import com.aiops.incidentplatform.incidents.config.IncidentDetectionProperties;
+import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
 import com.aiops.incidentplatform.incidents.repository.IncidentRepository;
+import com.aiops.incidentplatform.logs.model.LogLevel;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,10 +42,46 @@ public class IncidentDetectionService {
             return 0;
         }
 
-        var rule = properties.errorFrequency();
+        var errorRule = properties.errorFrequency();
 
-        long windowSeconds =
-                rule.windowMinutes() * 60L;
+        int createdIncidents = evaluateRule(
+                "ERROR_FREQUENCY",
+                "High error frequency",
+                LogLevel.ERROR,
+                errorRule.threshold(),
+                errorRule.windowMinutes(),
+                errorRule.severity(),
+                now
+        );
+
+        var warningRule = properties.warningFrequency();
+
+        if (warningRule.enabled()) {
+
+            createdIncidents += evaluateRule(
+                    "WARNING_FREQUENCY",
+                    "High warning frequency",
+                    LogLevel.WARN,
+                    warningRule.threshold(),
+                    warningRule.windowMinutes(),
+                    warningRule.severity(),
+                    now
+            );
+        }
+
+        return createdIncidents;
+    }
+
+    private int evaluateRule(
+            String ruleCode,
+            String title,
+            LogLevel logLevel,
+            int threshold,
+            int windowMinutes,
+            IncidentSeverity severity,
+            Instant now) {
+
+        long windowSeconds = windowMinutes * 60L;
 
         long windowEndSeconds =
                 Math.floorDiv(
@@ -59,17 +97,22 @@ public class IncidentDetectionService {
 
         int createdIncidents =
                 incidentRepository.detectAndInsertIncidents(
+                        ruleCode,
+                        title,
+                        logLevel.name(),
                         windowStart,
                         windowEnd,
-                        rule.threshold(),
-                        rule.severity().name(),
+                        threshold,
+                        severity.name(),
                         now.truncatedTo(ChronoUnit.MICROS)
                 );
 
         if (createdIncidents > 0) {
 
             logger.info(
-                    "Detected {} incident(s) in window [{}, {})",
+                    "Rule {} detected {} incident(s) "
+                            + "in window [{}, {})",
+                    ruleCode,
                     createdIncidents,
                     windowStart,
                     windowEnd

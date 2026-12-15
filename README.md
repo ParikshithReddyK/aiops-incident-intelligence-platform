@@ -72,6 +72,10 @@ Planned evaluation metrics:
 - [ ] Machine learning anomaly detection
 - [ ] Log ingestion and processing
 
+- [x] Configurable warning-frequency detection
+- [x] Reusable parameterized incident detection query
+- [ ] Extensible multi-rule detection architecture
+
 - [x] Incident domain model and persistence
 - [x] Incident severity and lifecycle
 - [x] Configurable detection rules
@@ -96,6 +100,31 @@ Planned evaluation metrics:
 This project uses publicly available or synthetically generated
 datasets. No proprietary source code, confidential production logs,
 customer information, or credentials will be included.
+
+
+## Warning Frequency Detection
+
+The platform supports configurable warning-frequency
+detection in addition to error-frequency detection.
+
+| Environment Variable | Default |
+|---|---|
+| AIOPS_WARNING_ENABLED | false |
+| AIOPS_WARNING_THRESHOLD | 100 |
+| AIOPS_WARNING_WINDOW_MINUTES | 5 |
+| AIOPS_WARNING_SEVERITY | MEDIUM |
+
+Enable warning detection using:
+
+    export AIOPS_WARNING_ENABLED=true
+
+Automatic execution additionally requires the global
+detection switch and scheduler to be enabled.
+
+Each detection rule evaluates its own time window and
+creates incidents independently by rule code.
+
+Database-level duplicate prevention applies to both rules.
 
 ## Project Modules
 

@@ -282,3 +282,25 @@ Current limitations:
   incident.
 - Tamper-resistant audit retention is not implemented.
 
+
+## Warning Frequency Detection
+
+The detection engine supports ERROR_FREQUENCY and
+WARNING_FREQUENCY rules.
+
+Both rules reuse a parameterized PostgreSQL aggregation
+and incident insertion query.
+
+Warning detection has independently configurable thresholds,
+window durations, severity and activation settings.
+
+The existing incident unique constraint includes rule_code,
+allowing different rules to create incidents for the same
+service and detection window.
+
+Both rules currently execute within a shared transaction.
+
+A fully extensible rule registry and independent execution
+boundaries are planned for the next implementation phase.
+
+

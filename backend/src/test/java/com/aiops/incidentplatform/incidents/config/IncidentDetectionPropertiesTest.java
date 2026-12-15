@@ -19,6 +19,67 @@ class IncidentDetectionPropertiesTest {
                             IncidentDetectionConfiguration.class
                     );
 
+
+        
+@Test
+void shouldOverrideWarningConfiguration() {
+
+    contextRunner.withPropertyValues(
+            "aiops.detection.warning-frequency.enabled=true",
+            "aiops.detection.warning-frequency.threshold=200",
+            "aiops.detection.warning-frequency.window-minutes=10",
+            "aiops.detection.warning-frequency.severity=LOW"
+
+    ).run(context -> {
+
+        assertNull(context.getStartupFailure());
+
+        IncidentDetectionProperties properties =
+                context.getBean(
+                        IncidentDetectionProperties.class
+                );
+
+        assertTrue(properties.warningFrequency().enabled());
+
+        assertEquals(
+                200,
+                properties.warningFrequency().threshold()
+        );
+
+        assertEquals(
+                10,
+                properties.warningFrequency().windowMinutes()
+        );
+
+        assertEquals(
+                IncidentSeverity.LOW,
+                properties.warningFrequency().severity()
+        );
+    });
+}
+
+@ParameterizedTest
+@ValueSource(strings = {
+        "threshold=0",
+        "threshold=1000001",
+        "window-minutes=0",
+        "window-minutes=61",
+        "severity=INVALID"
+})
+void shouldRejectInvalidWarningConfiguration(
+        String property) {
+
+    contextRunner.withPropertyValues(
+            "aiops.detection.warning-frequency."
+                    + property
+
+    ).run(context -> {
+
+        assertNotNull(context.getStartupFailure());
+    });
+}
+          
+
     @Test
     void shouldLoadDefaultDetectionConfiguration() {
 
@@ -84,6 +145,23 @@ class IncidentDetectionPropertiesTest {
                     IncidentSeverity.CRITICAL,
                     properties.errorFrequency().severity()
             );
+
+            assertFalse(properties.warningFrequency().enabled());
+
+assertEquals(
+        100,
+        properties.warningFrequency().threshold()
+);
+
+assertEquals(
+        5,
+        properties.warningFrequency().windowMinutes()
+);
+
+assertEquals(
+        IncidentSeverity.MEDIUM,
+        properties.warningFrequency().severity()
+);
         });
     }
 

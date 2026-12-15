@@ -41,53 +41,60 @@ Optional<IncidentEntity> findByIdForUpdate(
 );
 
 
-    @Modifying(flushAutomatically = true)
-    @Query(value = """
-            INSERT INTO incidents (
-                id,
-                service_name,
-                rule_code,
-                title,
-                description,
-                severity,
-                status,
-                event_count,
-                window_start,
-                window_end,
-                detected_at
-            )
-            SELECT
-                gen_random_uuid(),
-                service_name,
-                'ERROR_FREQUENCY',
-                'High error frequency',
-                CONCAT(
-                    COUNT(*),
-                    ' ERROR events detected. Threshold: ',
-                    :threshold
-                ),
-                :severity,
-                'OPEN',
+    
+@Modifying(flushAutomatically = true)
+@Query(value = """
+        INSERT INTO incidents (
+            id,
+            service_name,
+            rule_code,
+            title,
+            description,
+            severity,
+            status,
+            event_count,
+            window_start,
+            window_end,
+            detected_at
+        )
+        SELECT
+            gen_random_uuid(),
+            service_name,
+            :ruleCode,
+            :title,
+            CONCAT(
                 COUNT(*),
-                :windowStart,
-                :windowEnd,
-                :detectedAt
-            FROM log_events
-            WHERE level = 'ERROR'
-              AND event_timestamp >= :windowStart
-              AND event_timestamp < :windowEnd
-            GROUP BY service_name
-            HAVING COUNT(*) >= :threshold
-            ORDER BY service_name
-            ON CONFLICT ON CONSTRAINT
-                uq_incident_detection_window
-            DO NOTHING
-            """, nativeQuery = true)
-    int detectAndInsertIncidents(
-            @Param("windowStart") Instant windowStart,
-            @Param("windowEnd") Instant windowEnd,
-            @Param("threshold") int threshold,
-            @Param("severity") String severity,
-            @Param("detectedAt") Instant detectedAt
-    );
+                ' ',
+                :logLevel,
+                ' events detected. Threshold: ',
+                CAST(:threshold AS text)
+            ),
+            :severity,
+            'OPEN',
+            COUNT(*),
+            :windowStart,
+            :windowEnd,
+            :detectedAt
+        FROM log_events
+        WHERE level = :logLevel
+          AND event_timestamp >= :windowStart
+          AND event_timestamp < :windowEnd
+        GROUP BY service_name
+        HAVING COUNT(*) >= :threshold
+        ORDER BY service_name
+        ON CONFLICT ON CONSTRAINT
+            uq_incident_detection_window
+        DO NOTHING
+        """, nativeQuery = true)
+int detectAndInsertIncidents(
+        @Param("ruleCode") String ruleCode,
+        @Param("title") String title,
+        @Param("logLevel") String logLevel,
+        @Param("windowStart") Instant windowStart,
+        @Param("windowEnd") Instant windowEnd,
+        @Param("threshold") int threshold,
+        @Param("severity") String severity,
+        @Param("detectedAt") Instant detectedAt
+);
+
 }

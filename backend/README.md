@@ -146,6 +146,37 @@ endpoint and prevents disclosure of internal health details.
 - [x] Spring Data JPA repositories
 - [x] Flyway database migrations
 - [x] Testcontainers integration testing
+- [x] Incident retrieval REST APIs
+- [x] Incident pagination and filtering
+- [x] Transactional incident lifecycle management
+- [x] Concurrent lifecycle update protection
+- [x] Persistent incident lifecycle history
+- [x] Incident history retrieval API
+
+- [x] Spring Data JPA repositories
+- [x] Flyway database migrations
+- [x] Testcontainers integration testing
+- [x] Log pagination and filtering
+- [x] Configurable incident detection rules
+- [x] Rule-based error-frequency detection
+- [x] Scheduled incident detection
+- [x] Database-level incident deduplication
+- [x] Incident retrieval REST APIs
+- [x] Incident pagination and filtering
+- [x] Transactional incident lifecycle management
+- [x] Concurrent lifecycle update protection
+- [x] Persistent incident lifecycle history
+- [x] Incident history retrieval API
+- [ ] Log retention policies
+- [ ] Multi-rule detection engine
+- [ ] Incident correlation
+- [ ] Machine learning anomaly detection
+- [ ] Machine learning service integration
+- [ ] AI-powered root cause analysis
+
+- [ ] Incident correlation
+- [ ] Machine learning anomaly detection
+- [ ] AI-powered root cause analysis
 - [ ] Log pagination and retention policies
 - [ ] Rule-based incident detection
 - [ ] Machine learning service integration

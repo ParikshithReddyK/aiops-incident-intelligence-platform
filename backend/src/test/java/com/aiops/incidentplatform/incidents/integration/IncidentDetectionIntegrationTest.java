@@ -265,15 +265,23 @@ class IncidentDetectionIntegrationTest {
 
         createErrors(serviceName, 5);
 
-        var disabledProperties =
-                new IncidentDetectionProperties(
+        
+var disabledProperties =
+        new IncidentDetectionProperties(
+                false,
+                new IncidentDetectionProperties.ErrorFrequency(
+                        3,
+                        5,
+                        IncidentSeverity.HIGH
+                ),
+                new IncidentDetectionProperties.WarningFrequency(
                         false,
-                        new IncidentDetectionProperties.ErrorFrequency(
-                                3,
-                                5,
-                                IncidentSeverity.HIGH
-                        )
-                );
+                        100,
+                        5,
+                        IncidentSeverity.MEDIUM
+                )
+        );
+
 
         var disabledService =
                 new IncidentDetectionService(
