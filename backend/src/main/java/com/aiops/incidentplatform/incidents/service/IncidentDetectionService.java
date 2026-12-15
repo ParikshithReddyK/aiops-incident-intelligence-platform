@@ -2,18 +2,15 @@
 package com.aiops.incidentplatform.incidents.service;
 
 import com.aiops.incidentplatform.incidents.config.IncidentDetectionProperties;
-import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
-import com.aiops.incidentplatform.incidents.repository.IncidentRepository;
-import com.aiops.incidentplatform.logs.model.LogLevel;
+import com.aiops.incidentplatform.incidents.detection.DetectionRule;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 public class IncidentDetectionService {
@@ -23,102 +20,48 @@ public class IncidentDetectionService {
                     IncidentDetectionService.class
             );
 
-    private final IncidentRepository incidentRepository;
-
     private final IncidentDetectionProperties properties;
 
-    public IncidentDetectionService(
-            IncidentRepository incidentRepository,
-            IncidentDetectionProperties properties) {
+    private final List<DetectionRule> detectionRules;
 
-        this.incidentRepository = incidentRepository;
+    public IncidentDetectionService(
+            IncidentDetectionProperties properties,
+            List<DetectionRule> detectionRules) {
+
         this.properties = properties;
+
+        this.detectionRules =
+                List.copyOf(detectionRules);
     }
 
-    @Transactional
     public int detectLastCompletedWindow(Instant now) {
 
         if (!properties.enabled()) {
             return 0;
         }
 
-        var errorRule = properties.errorFrequency();
+        int totalCreated = 0;
 
-        int createdIncidents = evaluateRule(
-                "ERROR_FREQUENCY",
-                "High error frequency",
-                LogLevel.ERROR,
-                errorRule.threshold(),
-                errorRule.windowMinutes(),
-                errorRule.severity(),
-                now
-        );
+        for (DetectionRule rule : detectionRules) {
 
-        var warningRule = properties.warningFrequency();
+            try {
 
-        if (warningRule.enabled()) {
+                if (!rule.enabled()) {
+                    continue;
+                }
 
-            createdIncidents += evaluateRule(
-                    "WARNING_FREQUENCY",
-                    "High warning frequency",
-                    LogLevel.WARN,
-                    warningRule.threshold(),
-                    warningRule.windowMinutes(),
-                    warningRule.severity(),
-                    now
-            );
-        }
+                totalCreated += rule.evaluate(now);
 
-        return createdIncidents;
-    }
+            } catch (RuntimeException ex) {
 
-    private int evaluateRule(
-            String ruleCode,
-            String title,
-            LogLevel logLevel,
-            int threshold,
-            int windowMinutes,
-            IncidentSeverity severity,
-            Instant now) {
-
-        long windowSeconds = windowMinutes * 60L;
-
-        long windowEndSeconds =
-                Math.floorDiv(
-                        now.getEpochSecond(),
-                        windowSeconds
-                ) * windowSeconds;
-
-        Instant windowEnd =
-                Instant.ofEpochSecond(windowEndSeconds);
-
-        Instant windowStart =
-                windowEnd.minusSeconds(windowSeconds);
-
-        int createdIncidents =
-                incidentRepository.detectAndInsertIncidents(
-                        ruleCode,
-                        title,
-                        logLevel.name(),
-                        windowStart,
-                        windowEnd,
-                        threshold,
-                        severity.name(),
-                        now.truncatedTo(ChronoUnit.MICROS)
+                logger.error(
+                        "Detection rule {} failed",
+                        rule.code(),
+                        ex
                 );
-
-        if (createdIncidents > 0) {
-
-            logger.info(
-                    "Rule {} detected {} incident(s) "
-                            + "in window [{}, {})",
-                    ruleCode,
-                    createdIncidents,
-                    windowStart,
-                    windowEnd
-            );
+            }
         }
 
-        return createdIncidents;
+        return totalCreated;
     }
 }

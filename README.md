@@ -87,6 +87,16 @@ Planned evaluation metrics:
 - [ ] Machine learning anomaly detection
 - [ ] AI-powered root cause analysis
 
+
+- [x] Configurable error-frequency detection
+- [x] Configurable warning-frequency detection
+- [x] Extensible multi-rule detection architecture
+- [x] Strategy-based detection rule implementations
+- [x] Shared frequency detection executor
+- [x] Independent frequency-rule transactions
+- [x] Detection rule failure isolation
+
+
 - [ ] Rule-based incident detection
 - [ ] Machine learning anomaly detection
 - [ ] AI-assisted incident investigation

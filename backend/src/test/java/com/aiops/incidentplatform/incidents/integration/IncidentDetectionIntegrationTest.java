@@ -3,6 +3,9 @@ package com.aiops.incidentplatform.incidents.integration;
 
 import com.aiops.incidentplatform.config.PostgresTestConfiguration;
 import com.aiops.incidentplatform.incidents.config.IncidentDetectionProperties;
+import com.aiops.incidentplatform.incidents.detection.ErrorFrequencyDetectionRule;
+import com.aiops.incidentplatform.incidents.detection.WarningFrequencyDetectionRule;
+import com.aiops.incidentplatform.incidents.detection.FrequencyDetectionExecutor;
 import com.aiops.incidentplatform.incidents.entity.IncidentEntity;
 import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
 import com.aiops.incidentplatform.incidents.model.IncidentStatus;
@@ -12,13 +15,13 @@ import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.repository.LogEventRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -31,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
         "aiops.detection.scheduling-enabled=false",
         "aiops.detection.error-frequency.threshold=3",
         "aiops.detection.error-frequency.window-minutes=5",
-        "aiops.detection.error-frequency.severity=HIGH"
+        "aiops.detection.error-frequency.severity=HIGH",
+        "aiops.detection.warning-frequency.enabled=false"
 })
 @Import(PostgresTestConfiguration.class)
-@Transactional
 class IncidentDetectionIntegrationTest {
 
     private static final Instant NOW =
@@ -55,6 +58,9 @@ class IncidentDetectionIntegrationTest {
     @Autowired
     private LogEventRepository logRepository;
 
+    @Autowired
+    private FrequencyDetectionExecutor frequencyDetectionExecutor;
+
     private String serviceName;
 
     @BeforeEach
@@ -62,6 +68,32 @@ class IncidentDetectionIntegrationTest {
 
         serviceName =
                 "detection-test-" + UUID.randomUUID();
+    }
+
+    @AfterEach
+    void cleanUp() {
+
+        if (serviceName == null) {
+            return;
+        }
+
+        incidentRepository.deleteAll(
+                incidentRepository.findAll()
+                        .stream()
+                        .filter(incident ->
+                                incident.getServiceName()
+                                        .startsWith(serviceName))
+                        .toList()
+        );
+
+        logRepository.deleteAll(
+                logRepository.findAll()
+                        .stream()
+                        .filter(log ->
+                                log.getServiceName()
+                                        .startsWith(serviceName))
+                        .toList()
+        );
     }
 
     @Test
@@ -158,6 +190,10 @@ class IncidentDetectionIntegrationTest {
         assertEquals(
                 0,
                 detectionService.detectLastCompletedWindow(NOW)
+        );
+
+        assertTrue(
+                findIncidents(serviceName).isEmpty()
         );
     }
 
@@ -265,29 +301,24 @@ class IncidentDetectionIntegrationTest {
 
         createErrors(serviceName, 5);
 
-        
-var disabledProperties =
-        new IncidentDetectionProperties(
-                false,
-                new IncidentDetectionProperties.ErrorFrequency(
-                        3,
-                        5,
-                        IncidentSeverity.HIGH
-                ),
-                new IncidentDetectionProperties.WarningFrequency(
+        var disabledProperties =
+                new IncidentDetectionProperties(
                         false,
-                        100,
-                        5,
-                        IncidentSeverity.MEDIUM
-                )
-        );
-
+                        new IncidentDetectionProperties.ErrorFrequency(
+                                3,
+                                5,
+                                IncidentSeverity.HIGH
+                        ),
+                        new IncidentDetectionProperties.WarningFrequency(
+                                false,
+                                100,
+                                5,
+                                IncidentSeverity.MEDIUM
+                        )
+                );
 
         var disabledService =
-                new IncidentDetectionService(
-                        incidentRepository,
-                        disabledProperties
-                );
+                createDetectionService(disabledProperties);
 
         assertEquals(
                 0,
@@ -296,6 +327,24 @@ var disabledProperties =
 
         assertTrue(
                 findIncidents(serviceName).isEmpty()
+        );
+    }
+
+    private IncidentDetectionService createDetectionService(
+            IncidentDetectionProperties customProperties) {
+
+        return new IncidentDetectionService(
+                customProperties,
+                List.of(
+                        new ErrorFrequencyDetectionRule(
+                                customProperties,
+                                frequencyDetectionExecutor
+                        ),
+                        new WarningFrequencyDetectionRule(
+                                customProperties,
+                                frequencyDetectionExecutor
+                        )
+                )
         );
     }
 

@@ -3,6 +3,10 @@ package com.aiops.incidentplatform.incidents.integration;
 
 import com.aiops.incidentplatform.config.PostgresTestConfiguration;
 import com.aiops.incidentplatform.incidents.config.IncidentDetectionProperties;
+import com.aiops.incidentplatform.incidents.detection.DetectionRule;
+import com.aiops.incidentplatform.incidents.detection.ErrorFrequencyDetectionRule;
+import com.aiops.incidentplatform.incidents.detection.WarningFrequencyDetectionRule;
+import com.aiops.incidentplatform.incidents.detection.FrequencyDetectionExecutor;
 import com.aiops.incidentplatform.incidents.entity.IncidentEntity;
 import com.aiops.incidentplatform.incidents.model.IncidentSeverity;
 import com.aiops.incidentplatform.incidents.model.IncidentStatus;
@@ -12,13 +16,13 @@ import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.repository.LogEventRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,7 +42,6 @@ import static org.junit.jupiter.api.Assertions.*;
         "aiops.detection.warning-frequency.severity=LOW"
 })
 @Import(PostgresTestConfiguration.class)
-@Transactional
 class WarningDetectionIntegrationTest {
 
     private static final Instant NOW =
@@ -65,6 +68,9 @@ class WarningDetectionIntegrationTest {
     @Autowired
     private LogEventRepository logRepository;
 
+    @Autowired
+    private FrequencyDetectionExecutor frequencyDetectionExecutor;
+
     private String serviceName;
 
     @BeforeEach
@@ -72,6 +78,32 @@ class WarningDetectionIntegrationTest {
 
         serviceName =
                 "warning-test-" + UUID.randomUUID();
+    }
+
+    @AfterEach
+    void cleanUp() {
+
+        if (serviceName == null) {
+            return;
+        }
+
+        incidentRepository.deleteAll(
+                incidentRepository.findAll()
+                        .stream()
+                        .filter(incident ->
+                                incident.getServiceName()
+                                        .startsWith(serviceName))
+                        .toList()
+        );
+
+        logRepository.deleteAll(
+                logRepository.findAll()
+                        .stream()
+                        .filter(log ->
+                                log.getServiceName()
+                                        .startsWith(serviceName))
+                        .toList()
+        );
     }
 
     @Test
@@ -184,6 +216,16 @@ class WarningDetectionIntegrationTest {
                 ERROR_START,
                 error.getWindowStart()
         );
+
+        assertEquals(
+                WINDOW_END,
+                warning.getWindowEnd()
+        );
+
+        assertEquals(
+                WINDOW_END,
+                error.getWindowEnd()
+        );
     }
 
     @Test
@@ -251,6 +293,8 @@ class WarningDetectionIntegrationTest {
                 0,
                 detectionService.detectLastCompletedWindow(NOW)
         );
+
+        assertTrue(findIncidents().isEmpty());
     }
 
     @Test
@@ -307,10 +351,8 @@ class WarningDetectionIntegrationTest {
                         )
                 );
 
-        var service = new IncidentDetectionService(
-                incidentRepository,
-                customProperties
-        );
+        var service =
+                createDetectionService(customProperties);
 
         assertEquals(
                 1,
@@ -318,11 +360,14 @@ class WarningDetectionIntegrationTest {
         );
 
         assertEquals(
+                1,
+                findIncidents().size()
+        );
+
+        assertEquals(
                 "ERROR_FREQUENCY",
                 findIncidents().getFirst().getRuleCode()
         );
-
-        assertEquals(1, findIncidents().size());
     }
 
     @Test
@@ -347,10 +392,8 @@ class WarningDetectionIntegrationTest {
                         properties.warningFrequency()
                 );
 
-        var service = new IncidentDetectionService(
-                incidentRepository,
-                disabledProperties
-        );
+        var service =
+                createDetectionService(disabledProperties);
 
         assertEquals(
                 0,
@@ -358,6 +401,105 @@ class WarningDetectionIntegrationTest {
         );
 
         assertTrue(findIncidents().isEmpty());
+    }
+
+    @Test
+    void shouldContinueWhenOneRuleTransactionFails() {
+
+        createLogs(
+                LogLevel.WARN,
+                3,
+                WARNING_START
+        );
+
+        DetectionRule failingRule = new DetectionRule() {
+
+            @Override
+            public String code() {
+                return "FAILING_TEST_RULE";
+            }
+
+            @Override
+            public boolean enabled() {
+                return true;
+            }
+
+            @Override
+            public int evaluate(Instant now) {
+
+                return frequencyDetectionExecutor.execute(
+                        "X".repeat(101),
+                        "Invalid test rule",
+                        LogLevel.WARN,
+                        3,
+                        10,
+                        IncidentSeverity.LOW,
+                        now
+                );
+            }
+        };
+
+        DetectionRule validRule =
+                new WarningFrequencyDetectionRule(
+                        properties,
+                        frequencyDetectionExecutor
+                );
+
+        var service = new IncidentDetectionService(
+                properties,
+                List.of(failingRule, validRule)
+        );
+
+        assertEquals(
+                1,
+                service.detectLastCompletedWindow(NOW)
+        );
+
+        List<IncidentEntity> incidents =
+                findIncidents();
+
+        assertEquals(1, incidents.size());
+
+        IncidentEntity incident =
+                incidents.getFirst();
+
+        assertEquals(
+                "WARNING_FREQUENCY",
+                incident.getRuleCode()
+        );
+
+        assertEquals(
+                IncidentSeverity.LOW,
+                incident.getSeverity()
+        );
+
+        assertEquals(
+                IncidentStatus.OPEN,
+                incident.getStatus()
+        );
+
+        assertEquals(
+                3L,
+                incident.getEventCount()
+        );
+    }
+
+    private IncidentDetectionService createDetectionService(
+            IncidentDetectionProperties customProperties) {
+
+        return new IncidentDetectionService(
+                customProperties,
+                List.of(
+                        new ErrorFrequencyDetectionRule(
+                                customProperties,
+                                frequencyDetectionExecutor
+                        ),
+                        new WarningFrequencyDetectionRule(
+                                customProperties,
+                                frequencyDetectionExecutor
+                        )
+                )
+        );
     }
 
     private void createLogs(

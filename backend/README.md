@@ -174,12 +174,17 @@ endpoint and prevents disclosure of internal health details.
 - [ ] Machine learning service integration
 - [ ] AI-powered root cause analysis
 
-- [ ] Incident correlation
-- [ ] Machine learning anomaly detection
-- [ ] AI-powered root cause analysis
+- [x] Configurable error-frequency detection
+- [x] Configurable warning-frequency detection
+- [x] Extensible multi-rule detection architecture
+- [x] Strategy-based detection rule implementations
+- [x] Shared frequency detection executor
+- [x] Independent frequency-rule transactions
+- [x] Detection rule failure isolation
+
+
 - [ ] Log pagination and retention policies
 - [ ] Rule-based incident detection
-- [ ] Machine learning service integration
 - [ ] AI-assisted incident investigation
 
 ## Development Status

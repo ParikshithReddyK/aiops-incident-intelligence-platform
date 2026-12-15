@@ -304,3 +304,52 @@ A fully extensible rule registry and independent execution
 boundaries are planned for the next implementation phase.
 
 
+## Extensible Detection Rule Architecture
+
+The incident detection engine implements the Strategy
+design pattern through a common DetectionRule interface.
+
+Spring automatically discovers registered detection
+rule components and injects them into
+IncidentDetectionService.
+
+### Current Detection Strategies
+
+- ErrorFrequencyDetectionRule
+- WarningFrequencyDetectionRule
+
+### Shared Execution Component
+
+FrequencyDetectionExecutor provides reusable time-window
+calculation, database aggregation, threshold evaluation
+and atomic incident insertion.
+
+### Transaction Management
+
+Each frequency-rule execution runs within an independent
+database transaction using REQUIRES_NEW propagation.
+
+A failed rule does not prevent subsequent rules from
+executing. Failures are recorded in application logs.
+
+### Extensibility
+
+New detection strategies can be registered without
+modifying the central orchestration service.
+
+The architecture provides separation of responsibilities,
+dependency inversion and adherence to the Open/Closed
+principle.
+
+Database-level incident duplicate prevention remains
+unchanged.
+
+### Current Limitations
+
+- Persistent detection failure tracking is pending.
+- Detection metrics and alerting are pending.
+- Historical window recovery is not implemented.
+- Incident correlation is not implemented.
+
+
+
