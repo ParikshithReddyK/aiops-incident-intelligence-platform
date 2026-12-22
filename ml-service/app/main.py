@@ -3,6 +3,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.anomalies import detect_anomalies
+
+from app.anomaly_schemas import (
+    AnomalyDetectionRequest,
+    AnomalyDetectionResponse,
+)
+
 from app.features import extract_features
 
 from app.schemas import (
@@ -74,3 +81,17 @@ def extract_log_features(
     """Transform a service's log window into numerical features."""
 
     return extract_features(request)
+
+
+@app.post(
+    "/api/v1/anomalies/detect",
+    response_model=AnomalyDetectionResponse,
+    tags=["Anomaly Detection"],
+    summary="Detect statistical anomalies in service behavior",
+)
+def detect_log_anomalies(
+    request: AnomalyDetectionRequest,
+) -> AnomalyDetectionResponse:
+    """Compare a current feature window with historical observations."""
+
+    return detect_anomalies(request)

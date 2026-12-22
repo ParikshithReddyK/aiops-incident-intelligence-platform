@@ -19,6 +19,7 @@ Platform.
 - Pydantic
 - Pytest
 - HTTPX
+- Python statistics module
 
 ## Local Development
 
@@ -41,6 +42,7 @@ Start the service:
 |--------|----------|-------------|
 | GET | /health | Service availability |
 | POST | /api/v1/features/extract | Extract numerical log features |
+| POST | /api/v1/anomalies/detect | Detect statistical anomalies |
 | GET | /docs | Interactive API documentation |
 | GET | /openapi.json | OpenAPI specification |
 
@@ -70,10 +72,9 @@ Extracted numerical features include:
 - Unique normalized message template count
 - Log severity distribution
 
-Error and warning rates are represented as ratios
-between zero and one.
+Rates are represented as ratios between zero and one.
 
-## Request Validation
+## Feature Request Validation
 
 - Maximum batch size: 5000 events
 - Maximum window duration: one hour
@@ -87,6 +88,72 @@ Successful responses contain derived features rather
 than raw log messages. Validation errors do not echo
 the submitted log payload.
 
+## Statistical Anomaly Detection
+
+The anomaly detection endpoint compares a current feature
+window against historical feature windows.
+
+Supported metrics:
+
+- Error rate
+- Warning rate
+- Logs per minute
+
+The detector calculates historical means, sample standard
+deviations, absolute deviations, and Z-scores.
+
+### Initial Detection Parameters
+
+| Parameter | Value |
+|-----------|-------|
+| Z-score threshold | 3.0 |
+| Minimum historical windows | 5 |
+| Maximum historical windows | 100 |
+| Minimum logs for rate analysis | 10 |
+| Minimum error rate increase | 0.05 |
+| Minimum warning rate increase | 0.05 |
+| Minimum logs per minute increase | 1.0 |
+
+### Baseline Validation
+
+- Historical and current windows must belong to one service
+- All observation windows must have equal duration
+- Historical windows must not overlap
+- Historical windows must precede the current window
+- Feature counts and rates must be internally consistent
+
+### Special Cases
+
+Constant historical baselines are evaluated using the
+minimum meaningful increase because their Z-score is undefined.
+
+Rate metrics with insufficient observations are explicitly
+marked as INSUFFICIENT_DATA.
+
+Only upward deviations are currently detected.
+
+### Explainability
+
+Each metric assessment contains its current observation,
+historical mean, historical standard deviation, delta,
+Z-score, outcome, and explanation.
+
+A missing Z-score represents an undefined or unavailable
+statistical score, rather than a score of zero.
+
+## Current Limitations
+
+The statistical detector is an initial heuristic baseline.
+
+It does not yet account for seasonal patterns, long-term
+behavior changes, historical anomalies, or trained models.
+
+Detection thresholds require evaluation against realistic
+application workloads.
+
+The service does not yet persist anomalies or automatically
+create incidents in the Spring Boot backend.
+
 ## Automated Testing
 
     python -m pytest -v
@@ -98,8 +165,9 @@ storage, incident detection, and incident lifecycle operations.
 
 The Python service provides independent analytical capabilities.
 
-Feature extraction is deterministic and stateless.
-Backend integration will be implemented in a subsequent phase.
+Feature extraction and anomaly detection are deterministic
+and stateless. Backend integration will be implemented
+in a subsequent phase.
 
 ## Implementation Status
 
@@ -108,7 +176,7 @@ Backend integration will be implemented in a subsequent phase.
 - [x] Automated API tests
 - [x] Log preprocessing
 - [x] Feature extraction
-- [ ] Statistical anomaly detection
+- [x] Statistical anomaly detection
 - [ ] Machine learning inference
 - [ ] Spring Boot integration
 - [ ] Containerization
