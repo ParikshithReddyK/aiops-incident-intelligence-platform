@@ -1,7 +1,19 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.features import extract_features
+
+from app.schemas import (
+    FeatureExtractionRequest,
+    FeatureVector,
+)
+
 
 SERVICE_NAME = "aiops-ml-service"
 SERVICE_VERSION = "0.1.0"
+
 
 app = FastAPI(
     title="AIOps Machine Learning Service",
@@ -11,6 +23,28 @@ app = FastAPI(
     ),
     version=SERVICE_VERSION,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return validation errors without echoing input payloads."""
+
+    errors = [
+        {
+            "loc": error["loc"],
+            "msg": error["msg"],
+            "type": error["type"],
+        }
+        for error in exc.errors()
+    ]
+
+    return JSONResponse(
+        status_code=422,
+        content={"detail": errors},
+    )
 
 
 @app.get(
@@ -26,3 +60,17 @@ def health_check() -> dict[str, str]:
         "service": SERVICE_NAME,
         "version": SERVICE_VERSION,
     }
+
+
+@app.post(
+    "/api/v1/features/extract",
+    response_model=FeatureVector,
+    tags=["Feature Extraction"],
+    summary="Extract numerical features from application logs",
+)
+def extract_log_features(
+    request: FeatureExtractionRequest,
+) -> FeatureVector:
+    """Transform a service's log window into numerical features."""
+
+    return extract_features(request)
