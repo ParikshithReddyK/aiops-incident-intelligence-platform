@@ -12,6 +12,8 @@ from app.anomaly_schemas import (
 
 from app.features import extract_features
 
+from app.model_api import router as model_router
+
 from app.schemas import (
     FeatureExtractionRequest,
     FeatureVector,
@@ -37,6 +39,7 @@ async def validation_error_handler(
     request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
+
     """Return validation errors without echoing input payloads."""
 
     errors = [
@@ -60,6 +63,7 @@ async def validation_error_handler(
     summary="Check service health",
 )
 def health_check() -> dict[str, str]:
+
     """Return the current availability of the service."""
 
     return {
@@ -78,6 +82,7 @@ def health_check() -> dict[str, str]:
 def extract_log_features(
     request: FeatureExtractionRequest,
 ) -> FeatureVector:
+
     """Transform a service's log window into numerical features."""
 
     return extract_features(request)
@@ -92,6 +97,10 @@ def extract_log_features(
 def detect_log_anomalies(
     request: AnomalyDetectionRequest,
 ) -> AnomalyDetectionResponse:
+
     """Compare a current feature window with historical observations."""
 
     return detect_anomalies(request)
+
+
+app.include_router(model_router)
