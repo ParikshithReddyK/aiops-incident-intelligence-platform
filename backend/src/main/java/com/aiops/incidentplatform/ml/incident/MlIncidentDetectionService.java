@@ -2,10 +2,11 @@ package com.aiops.incidentplatform.ml.incident;
 
 import com.aiops.incidentplatform.ml.analysis.MlAnalysisModels;
 import com.aiops.incidentplatform.ml.analysis.MlAnomalyAnalysisService;
+import com.aiops.incidentplatform.ml.analysis.MlHybridModels;
+import com.aiops.incidentplatform.ml.config.MlHybridProperties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -28,7 +29,6 @@ public class MlIncidentDetectionService {
     ) {
 
         this.analysisService = analysisService;
-
         this.incidentService = incidentService;
     }
 
@@ -42,15 +42,10 @@ public class MlIncidentDetectionService {
                 );
 
         int created = 0;
-
         int duplicates = 0;
-
         int notFlagged = 0;
-
         int skipped = 0;
-
         int limited = 0;
-
         int failed = 0;
 
         for (
@@ -58,38 +53,83 @@ public class MlIncidentDetectionService {
                 : run.results()
         ) {
 
-            switch (result.outcome()) {
+            MlHybridModels.Assessment hybrid =
+                    result.hybridAssessment();
 
-                case ASSESSED -> {
+            if (hybrid != null && !hybrid.isAnomaly()) {
 
-                    try {
+                if (
+                        hybrid.decision()
+                        == MlHybridModels.Decision.NO_ANOMALY_DETECTED
+                ) {
 
-                        MlIncidentModels.WriteResult writeResult =
+                    notFlagged++;
+
+                } else if (hasRelevantFailure(hybrid)) {
+
+                    failed++;
+
+                } else {
+
+                    skipped++;
+                }
+
+                continue;
+            }
+
+            if (
+
+                    hybrid != null
+
+                    || result.outcome()
+                            == MlAnalysisModels.Outcome.ASSESSED
+            ) {
+
+                try {
+
+                    MlIncidentModels.WriteResult writeResult;
+
+                    if (hybrid != null) {
+
+                        writeResult =
+                                incidentService.persistHybridIfAnomalous(
+                                        result,
+                                        now
+                                );
+
+                    } else {
+
+                        writeResult =
                                 incidentService.persistIfAnomalous(
                                         result.assessment(),
                                         now
                                 );
-
-                        switch (writeResult.outcome()) {
-
-                            case CREATED -> created++;
-
-                            case DUPLICATE -> duplicates++;
-
-                            case NOT_FLAGGED -> notFlagged++;
-                        }
-
-                    } catch (RuntimeException exception) {
-
-                        failed++;
-
-                        log.warn(
-                                "ML incident persistence failed: {}",
-                                exception.getClass()
-                                        .getSimpleName()
-                        );
                     }
+
+                    switch (writeResult.outcome()) {
+
+                        case CREATED -> created++;
+
+                        case DUPLICATE -> duplicates++;
+
+                        case NOT_FLAGGED -> notFlagged++;
+                    }
+
+                } catch (RuntimeException exception) {
+
+                    failed++;
+
+                    log.warn(
+                            "ML incident persistence failed: {}",
+                            exception.getClass()
+                                    .getSimpleName()
+                    );
                 }
+
+                continue;
+            }
+
+            switch (result.outcome()) {
 
                 case NO_CURRENT_LOGS,
                      INSUFFICIENT_HISTORY -> skipped++;
@@ -101,28 +141,59 @@ public class MlIncidentDetectionService {
                      ML_UNAVAILABLE,
                      ML_PROTOCOL_ERROR,
                      ANALYSIS_FAILED -> failed++;
+
+                case ASSESSED ->
+                        throw new IllegalStateException(
+                                "Unexpected assessed result"
+                        );
             }
         }
 
         return new MlIncidentModels.RunSummary(
-
                 run.windowStart(),
-
                 run.windowEnd(),
-
                 created,
-
                 duplicates,
-
                 notFlagged,
-
                 skipped,
-
                 limited,
-
                 failed,
-
                 run.serviceLimitExceeded()
         );
+    }
+
+    private boolean hasRelevantFailure(
+            MlHybridModels.Assessment hybrid
+    ) {
+
+        if (
+                isFailure(
+                        hybrid.statisticalStatus()
+                )
+        ) {
+            return true;
+        }
+
+        return hybrid.mode()
+                == MlHybridProperties.Mode.HYBRID
+
+                && isFailure(
+                        hybrid.model().status()
+                );
+    }
+
+    private boolean isFailure(
+            MlHybridModels.DetectorStatus status
+    ) {
+
+        return switch (status) {
+
+            case HTTP_ERROR,
+                 UNAVAILABLE,
+                 PROTOCOL_ERROR,
+                 FAILED -> true;
+
+            default -> false;
+        };
     }
 }
