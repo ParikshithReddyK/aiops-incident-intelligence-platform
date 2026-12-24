@@ -2,26 +2,23 @@ package com.aiops.incidentplatform.ml.analysis;
 
 import com.aiops.incidentplatform.ml.client.MlServiceClient;
 import com.aiops.incidentplatform.ml.config.MlAnalysisProperties;
+import com.aiops.incidentplatform.ml.config.MlHybridProperties;
 import com.aiops.incidentplatform.ml.dto.MlApi;
-
 import com.aiops.incidentplatform.ml.exception.MlCollectionLimitException;
 import com.aiops.incidentplatform.ml.exception.MlServiceException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-
 import java.util.stream.Collectors;
 
 @Service
@@ -45,17 +42,44 @@ public class MlAnomalyAnalysisService {
 
     private final MlAnalysisProperties properties;
 
+    private final MlHybridAssessmentService hybridService;
+
+    @Autowired
+    public MlAnomalyAnalysisService(
+            MlHistoricalLogCollector collector,
+            MlServiceClient mlServiceClient,
+            MlAnalysisProperties properties,
+            MlHybridAssessmentService hybridService
+    ) {
+
+        this.collector = collector;
+        this.mlServiceClient = mlServiceClient;
+        this.properties = properties;
+        this.hybridService =
+                Objects.requireNonNull(hybridService);
+    }
+
+    /*
+     * Preserve existing explicit construction
+     * with statistical-only behavior.
+     */
     public MlAnomalyAnalysisService(
             MlHistoricalLogCollector collector,
             MlServiceClient mlServiceClient,
             MlAnalysisProperties properties
     ) {
 
-        this.collector = collector;
-
-        this.mlServiceClient = mlServiceClient;
-
-        this.properties = properties;
+        this(
+                collector,
+                mlServiceClient,
+                properties,
+                new MlHybridAssessmentService(
+                        mlServiceClient,
+                        new MlHybridProperties(
+                                MlHybridProperties.Mode.STATISTICAL_ONLY
+                        )
+                )
+        );
     }
 
     /*
@@ -154,63 +178,68 @@ public class MlAnomalyAnalysisService {
                 );
             }
 
-            boolean noHistoricalLogs =
-                    snapshot.baseline()
-
-                            .stream()
-
-                            .allMatch(
-                                    request ->
-                                            request.logs().isEmpty()
-                            );
-
-            if (noHistoricalLogs) {
-
-                return MlAnalysisModels.ServiceResult.skipped(
-                        serviceName,
-                        MlAnalysisModels.Outcome.INSUFFICIENT_HISTORY
-                );
-            }
-
-            List<MlApi.FeatureVector> baseline =
-                    new ArrayList<>();
-
-            for (
-                    MlApi.FeatureExtractionRequest request
-                    : snapshot.baseline()
+            /*
+             * Preserve legacy behavior and remote call
+             * ordering when trained-model inference is disabled.
+             */
+            if (
+                    hybridService.mode()
+                    == MlHybridProperties.Mode.STATISTICAL_ONLY
             ) {
 
-                baseline.add(
-                        extractValidatedFeatures(
-                                request
-                        )
+                return assessStatistical(
+                        serviceName,
+                        snapshot,
+                        null
                 );
             }
 
+            /*
+             * In shadow and hybrid modes, extract current
+             * features before assessing historical data.
+             */
             MlApi.FeatureVector current =
                     extractValidatedFeatures(
                             snapshot.current()
                     );
 
-            MlApi.AnomalyDetectionRequest request =
-                    new MlApi.AnomalyDetectionRequest(
-                            baseline,
-                            current
+            MlAnalysisModels.ServiceResult statistical;
+
+            try {
+
+                statistical = assessStatistical(
+                        serviceName,
+                        snapshot,
+                        current
+                );
+
+            } catch (MlServiceException exception) {
+
+                statistical = mapMlFailure(
+                        serviceName,
+                        exception
+                );
+
+            } catch (RuntimeException exception) {
+
+                statistical = mapAnalysisFailure(
+                        serviceName,
+                        exception
+                );
+            }
+
+            /*
+             * Statistical failure does not prevent a
+             * trained-model prediction.
+             */
+            MlHybridModels.Assessment hybrid =
+                    hybridService.assess(
+                            current,
+                            statistical
                     );
 
-            MlApi.AnomalyDetectionResponse response =
-                    mlServiceClient.detectAnomalies(
-                            request
-                    );
-
-            validateAssessment(
-                    current,
-                    response
-            );
-
-            return MlAnalysisModels.ServiceResult.assessed(
-                    serviceName,
-                    response
+            return statistical.withHybridAssessment(
+                    hybrid
             );
 
         } catch (MlCollectionLimitException exception) {
@@ -230,46 +259,138 @@ public class MlAnomalyAnalysisService {
 
         } catch (MlServiceException exception) {
 
-            return switch (
-                    exception.getFailureType()
-            ) {
-
-                case HTTP_ERROR ->
-                        MlAnalysisModels.ServiceResult.httpError(
-                                serviceName,
-                                exception.getHttpStatus()
-                        );
-
-                case UNAVAILABLE ->
-                        MlAnalysisModels.ServiceResult.skipped(
-                                serviceName,
-                                MlAnalysisModels.Outcome.ML_UNAVAILABLE
-                        );
-
-                case PROTOCOL_ERROR ->
-                        MlAnalysisModels.ServiceResult.skipped(
-                                serviceName,
-                                MlAnalysisModels.Outcome.ML_PROTOCOL_ERROR
-                        );
-            };
+            return mapMlFailure(
+                    serviceName,
+                    exception
+            );
 
         } catch (RuntimeException exception) {
 
-            /*
-             * Keep failures isolated without logging
-             * potentially sensitive log payloads.
-             */
-            log.warn(
-                    "ML service analysis failed: {}",
-                    exception.getClass()
-                            .getSimpleName()
+            return mapAnalysisFailure(
+                    serviceName,
+                    exception
             );
+        }
+    }
+
+    private MlAnalysisModels.ServiceResult assessStatistical(
+            String serviceName,
+            MlAnalysisModels.WindowSnapshot snapshot,
+            MlApi.FeatureVector extractedCurrent
+    ) {
+
+        boolean noHistoricalLogs =
+                snapshot.baseline()
+
+                        .stream()
+
+                        .allMatch(
+                                request ->
+                                        request.logs().isEmpty()
+                        );
+
+        if (noHistoricalLogs) {
 
             return MlAnalysisModels.ServiceResult.skipped(
                     serviceName,
-                    MlAnalysisModels.Outcome.ANALYSIS_FAILED
+                    MlAnalysisModels.Outcome.INSUFFICIENT_HISTORY
             );
         }
+
+        List<MlApi.FeatureVector> baseline =
+                new ArrayList<>();
+
+        for (
+                MlApi.FeatureExtractionRequest request
+                : snapshot.baseline()
+        ) {
+
+            baseline.add(
+                    extractValidatedFeatures(
+                            request
+                    )
+            );
+        }
+
+        MlApi.FeatureVector current =
+                extractedCurrent != null
+
+                        ? extractedCurrent
+
+                        : extractValidatedFeatures(
+                                snapshot.current()
+                        );
+
+        MlApi.AnomalyDetectionRequest request =
+                new MlApi.AnomalyDetectionRequest(
+                        baseline,
+                        current
+                );
+
+        MlApi.AnomalyDetectionResponse response =
+                mlServiceClient.detectAnomalies(
+                        request
+                );
+
+        validateAssessment(
+                current,
+                response
+        );
+
+        return MlAnalysisModels.ServiceResult.assessed(
+                serviceName,
+                response
+        );
+    }
+
+    private MlAnalysisModels.ServiceResult mapMlFailure(
+            String serviceName,
+            MlServiceException exception
+    ) {
+
+        return switch (
+                exception.getFailureType()
+        ) {
+
+            case HTTP_ERROR ->
+                    MlAnalysisModels.ServiceResult.httpError(
+                            serviceName,
+                            exception.getHttpStatus()
+                    );
+
+            case UNAVAILABLE ->
+                    MlAnalysisModels.ServiceResult.skipped(
+                            serviceName,
+                            MlAnalysisModels.Outcome.ML_UNAVAILABLE
+                    );
+
+            case PROTOCOL_ERROR ->
+                    MlAnalysisModels.ServiceResult.skipped(
+                            serviceName,
+                            MlAnalysisModels.Outcome.ML_PROTOCOL_ERROR
+                    );
+        };
+    }
+
+    private MlAnalysisModels.ServiceResult mapAnalysisFailure(
+            String serviceName,
+            RuntimeException exception
+    ) {
+
+        /*
+         * Keep failures isolated without logging
+         * potentially sensitive log payloads.
+         */
+        log.warn(
+                "ML service analysis failed: {}",
+                exception.getClass()
+                        .getSimpleName()
+        );
+
+        return MlAnalysisModels.ServiceResult.skipped(
+                serviceName,
+                MlAnalysisModels.Outcome.ANALYSIS_FAILED
+        );
     }
 
     private MlApi.FeatureVector extractValidatedFeatures(
@@ -282,6 +403,7 @@ public class MlAnomalyAnalysisService {
                 );
 
         if (
+
                 !request.serviceName()
                         .equals(features.serviceName())
 
@@ -307,6 +429,7 @@ public class MlAnomalyAnalysisService {
     ) {
 
         if (
+
                 !current.serviceName()
                         .equals(response.serviceName())
 
@@ -332,6 +455,7 @@ public class MlAnomalyAnalysisService {
                         );
 
         if (
+
                 !metricNames.equals(EXPECTED_METRICS)
 
                 || response.assessments().size()
@@ -382,6 +506,7 @@ public class MlAnomalyAnalysisService {
         }
 
         if (
+
                 response.isAnomaly() != anyAnomaly
 
                 || response.assessmentComplete() != complete

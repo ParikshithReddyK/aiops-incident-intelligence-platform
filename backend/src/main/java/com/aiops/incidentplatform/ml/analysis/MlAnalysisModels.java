@@ -14,27 +14,23 @@ public final class MlAnalysisModels {
     public enum Outcome {
 
         ASSESSED,
-
         NO_CURRENT_LOGS,
-
         INSUFFICIENT_HISTORY,
-
         WINDOW_LIMIT_EXCEEDED,
-
         ANALYSIS_LIMIT_EXCEEDED,
-
         ML_HTTP_ERROR,
-
         ML_UNAVAILABLE,
-
         ML_PROTOCOL_ERROR,
-
         ANALYSIS_FAILED
+
     }
 
     public record Discovery(
+
             List<String> serviceNames,
+
             boolean serviceLimitExceeded
+
     ) {
 
         public Discovery {
@@ -46,8 +42,11 @@ public final class MlAnalysisModels {
     }
 
     public record WindowSnapshot(
+
             List<MlApi.FeatureExtractionRequest> baseline,
+
             MlApi.FeatureExtractionRequest current
+
     ) {
 
         public WindowSnapshot {
@@ -61,23 +60,28 @@ public final class MlAnalysisModels {
     }
 
     public record ServiceResult(
+
             String serviceName,
+
             Outcome outcome,
+
             MlApi.AnomalyDetectionResponse assessment,
-            Integer httpStatus
+
+            Integer httpStatus,
+
+            MlHybridModels.Assessment hybridAssessment
+
     ) {
 
         public ServiceResult {
 
             Objects.requireNonNull(serviceName);
-
             Objects.requireNonNull(outcome);
 
             if (
                     outcome == Outcome.ASSESSED
                     && assessment == null
             ) {
-
                 throw new IllegalArgumentException(
                         "Assessed results must contain an assessment"
                 );
@@ -87,11 +91,51 @@ public final class MlAnalysisModels {
                     outcome != Outcome.ASSESSED
                     && assessment != null
             ) {
-
                 throw new IllegalArgumentException(
                         "Unsuccessful results cannot contain an assessment"
                 );
             }
+
+            if (hybridAssessment != null) {
+
+                if (
+                        !serviceName.equals(
+                                hybridAssessment.current()
+                                        .serviceName()
+                        )
+                ) {
+                    throw new IllegalArgumentException(
+                            "Hybrid assessment service mismatch"
+                    );
+                }
+
+                if (
+                        assessment != null
+                        && !assessment.current().equals(
+                                hybridAssessment.current()
+                        )
+                ) {
+                    throw new IllegalArgumentException(
+                            "Hybrid assessment feature mismatch"
+                    );
+                }
+            }
+        }
+
+        public ServiceResult(
+                String serviceName,
+                Outcome outcome,
+                MlApi.AnomalyDetectionResponse assessment,
+                Integer httpStatus
+        ) {
+
+            this(
+                    serviceName,
+                    outcome,
+                    assessment,
+                    httpStatus,
+                    null
+            );
         }
 
         public static ServiceResult assessed(
@@ -132,19 +176,36 @@ public final class MlAnalysisModels {
                     status
             );
         }
+
+        public ServiceResult withHybridAssessment(
+                MlHybridModels.Assessment hybrid
+        ) {
+
+            return new ServiceResult(
+                    serviceName,
+                    outcome,
+                    assessment,
+                    httpStatus,
+                    Objects.requireNonNull(hybrid)
+            );
+        }
     }
 
     public record RunResult(
+
             Instant windowStart,
+
             Instant windowEnd,
+
             boolean serviceLimitExceeded,
+
             List<ServiceResult> results
+
     ) {
 
         public RunResult {
 
             Objects.requireNonNull(windowStart);
-
             Objects.requireNonNull(windowEnd);
 
             results = List.copyOf(
