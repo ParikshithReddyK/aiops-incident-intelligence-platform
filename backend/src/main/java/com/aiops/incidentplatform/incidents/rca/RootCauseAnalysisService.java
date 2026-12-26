@@ -1,11 +1,18 @@
 package com.aiops.incidentplatform.incidents.rca;
 
+import com.aiops.incidentplatform.common.metrics.AiopsMetrics;
+import com.aiops.incidentplatform.common.metrics.AiopsMetrics.Outcome;
+
 import com.aiops.incidentplatform.incidents.correlation.IncidentCorrelationResponse;
 import com.aiops.incidentplatform.incidents.correlation.IncidentCorrelationService;
+
+import com.aiops.incidentplatform.incidents.exception.IncidentNotFoundException;
 
 import com.aiops.incidentplatform.logs.entity.LogEventEntity;
 import com.aiops.incidentplatform.logs.model.LogLevel;
 import com.aiops.incidentplatform.logs.repository.LogEventRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.data.domain.PageRequest;
 
@@ -37,14 +44,28 @@ public class RootCauseAnalysisService {
 
     private final RootCauseRankingEngine rankingEngine;
 
+    private final AiopsMetrics metrics;
+
     public RootCauseAnalysisService(
-
             IncidentCorrelationService correlationService,
-
             LogEventRepository logRepository,
-
             RootCauseRankingEngine rankingEngine
+    ) {
 
+        this(
+                correlationService,
+                logRepository,
+                rankingEngine,
+                AiopsMetrics.disabled()
+        );
+    }
+
+    @Autowired
+    public RootCauseAnalysisService(
+            IncidentCorrelationService correlationService,
+            LogEventRepository logRepository,
+            RootCauseRankingEngine rankingEngine,
+            AiopsMetrics metrics
     ) {
 
         this.correlationService =
@@ -55,6 +76,9 @@ public class RootCauseAnalysisService {
 
         this.rankingEngine =
                 rankingEngine;
+
+        this.metrics =
+                metrics;
     }
 
     @Transactional(readOnly = true)
@@ -62,15 +86,71 @@ public class RootCauseAnalysisService {
             UUID incidentId
     ) {
 
+        long startedAt =
+                System.nanoTime();
+
+        Outcome outcome =
+                Outcome.FAILED;
+
+        try {
+
+            RootCauseAnalysisResponse response =
+                    analyzeInternal(
+                            incidentId
+                    );
+
+            if (
+                    response.logCollectionStatus()
+                            == RootCauseAnalysisResponse
+                            .LogCollectionStatus.LIMIT_EXCEEDED
+            ) {
+
+                outcome =
+                        Outcome.LIMIT_EXCEEDED;
+
+            } else {
+
+                outcome = switch (
+                        response.analysis().status()
+                ) {
+
+                    case CANDIDATES_FOUND ->
+
+                            Outcome.CANDIDATES_FOUND;
+
+                    case INSUFFICIENT_EVIDENCE ->
+
+                            Outcome.INSUFFICIENT_EVIDENCE;
+                };
+            }
+
+            return response;
+
+        } catch (IncidentNotFoundException exception) {
+
+            outcome =
+                    Outcome.NOT_FOUND;
+
+            throw exception;
+
+        } finally {
+
+            metrics.recordRca(
+                    outcome,
+                    startedAt
+            );
+        }
+    }
+
+    private RootCauseAnalysisResponse analyzeInternal(
+            UUID incidentId
+    ) {
+
         IncidentCorrelationResponse correlation =
                 correlationService.findRelatedIncidents(
-
                         incidentId,
-
                         CORRELATION_GAP_MINUTES,
-
                         0,
-
                         CORRELATION_PAGE_SIZE
                 );
 
@@ -121,9 +201,7 @@ public class RootCauseAnalysisService {
 
         List<LogSignal> signals =
                 collectedLogs.stream()
-
                         .map(this::toLogSignal)
-
                         .toList();
 
         AnalysisRequest request =

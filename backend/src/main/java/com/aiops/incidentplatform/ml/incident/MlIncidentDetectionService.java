@@ -1,12 +1,18 @@
 package com.aiops.incidentplatform.ml.incident;
 
+import com.aiops.incidentplatform.common.metrics.AiopsMetrics;
+import com.aiops.incidentplatform.common.metrics.AiopsMetrics.Outcome;
+
 import com.aiops.incidentplatform.ml.analysis.MlAnalysisModels;
 import com.aiops.incidentplatform.ml.analysis.MlAnomalyAnalysisService;
 import com.aiops.incidentplatform.ml.analysis.MlHybridModels;
+
 import com.aiops.incidentplatform.ml.config.MlHybridProperties;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -23,16 +29,84 @@ public class MlIncidentDetectionService {
 
     private final MlIncidentService incidentService;
 
+    private final AiopsMetrics metrics;
+
     public MlIncidentDetectionService(
             MlAnomalyAnalysisService analysisService,
             MlIncidentService incidentService
     ) {
 
+        this(
+                analysisService,
+                incidentService,
+                AiopsMetrics.disabled()
+        );
+    }
+
+    @Autowired
+    public MlIncidentDetectionService(
+            MlAnomalyAnalysisService analysisService,
+            MlIncidentService incidentService,
+            AiopsMetrics metrics
+    ) {
+
         this.analysisService = analysisService;
+
         this.incidentService = incidentService;
+
+        this.metrics = metrics;
     }
 
     public MlIncidentModels.RunSummary detectLastCompletedWindow(
+            Instant now
+    ) {
+
+        long startedAt =
+                System.nanoTime();
+
+        Outcome outcome =
+                Outcome.FAILED;
+
+        try {
+
+            MlIncidentModels.RunSummary summary =
+                    executeDetection(now);
+
+            metrics.recordMlRun(
+                    summary
+            );
+
+            if (summary.failed() > 0) {
+
+                outcome =
+                        Outcome.COMPLETED_WITH_FAILURES;
+
+            } else if (
+                    summary.limited() > 0
+                    || summary.serviceLimitExceeded()
+            ) {
+
+                outcome =
+                        Outcome.LIMIT_EXCEEDED;
+
+            } else {
+
+                outcome =
+                        Outcome.SUCCESS;
+            }
+
+            return summary;
+
+        } finally {
+
+            metrics.recordMlDetectionDuration(
+                    startedAt,
+                    outcome
+            );
+        }
+    }
+
+    private MlIncidentModels.RunSummary executeDetection(
             Instant now
     ) {
 
@@ -42,10 +116,15 @@ public class MlIncidentDetectionService {
                 );
 
         int created = 0;
+
         int duplicates = 0;
+
         int notFlagged = 0;
+
         int skipped = 0;
+
         int limited = 0;
+
         int failed = 0;
 
         for (
@@ -56,7 +135,17 @@ public class MlIncidentDetectionService {
             MlHybridModels.Assessment hybrid =
                     result.hybridAssessment();
 
-            if (hybrid != null && !hybrid.isAnomaly()) {
+            if (hybrid != null) {
+
+                metrics.recordHybridAssessment(
+                        hybrid
+                );
+            }
+
+            if (
+                    hybrid != null
+                    && !hybrid.isAnomaly()
+            ) {
 
                 if (
                         hybrid.decision()
@@ -78,7 +167,6 @@ public class MlIncidentDetectionService {
             }
 
             if (
-
                     hybrid != null
 
                     || result.outcome()
@@ -108,11 +196,14 @@ public class MlIncidentDetectionService {
 
                     switch (writeResult.outcome()) {
 
-                        case CREATED -> created++;
+                        case CREATED ->
+                                created++;
 
-                        case DUPLICATE -> duplicates++;
+                        case DUPLICATE ->
+                                duplicates++;
 
-                        case NOT_FLAGGED -> notFlagged++;
+                        case NOT_FLAGGED ->
+                                notFlagged++;
                     }
 
                 } catch (RuntimeException exception) {
@@ -143,6 +234,7 @@ public class MlIncidentDetectionService {
                      ANALYSIS_FAILED -> failed++;
 
                 case ASSESSED ->
+
                         throw new IllegalStateException(
                                 "Unexpected assessed result"
                         );
@@ -150,14 +242,23 @@ public class MlIncidentDetectionService {
         }
 
         return new MlIncidentModels.RunSummary(
+
                 run.windowStart(),
+
                 run.windowEnd(),
+
                 created,
+
                 duplicates,
+
                 notFlagged,
+
                 skipped,
+
                 limited,
+
                 failed,
+
                 run.serviceLimitExceeded()
         );
     }
@@ -171,6 +272,7 @@ public class MlIncidentDetectionService {
                         hybrid.statisticalStatus()
                 )
         ) {
+
             return true;
         }
 
