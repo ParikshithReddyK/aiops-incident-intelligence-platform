@@ -1,21 +1,22 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import App from '../App'
-
-function renderApp(path = '/') {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  )
-}
+import {
+  makeLogPage,
+  mockBackend,
+  renderApp,
+} from './testUtils'
 
 describe('AIOps frontend application', () => {
-  it('renders the operations overview without fabricated metrics', () => {
+  beforeEach(() => {
+    mockBackend((params) =>
+      Response.json(makeLogPage(params, 34)),
+    )
+  })
+
+  it('renders actual log totals without fabricating incident metrics', async () => {
     renderApp()
 
     expect(
@@ -24,11 +25,13 @@ describe('AIOps frontend application', () => {
       }),
     ).toBeInTheDocument()
 
-    expect(screen.getAllByText('—')).toHaveLength(4)
+    expect(await screen.findByText('34')).toBeInTheDocument()
+
+    expect(screen.getAllByText('—')).toHaveLength(3)
 
     expect(
-      screen.getByRole('status'),
-    ).toHaveTextContent('Live data is not connected yet')
+      await screen.findByText('Backend UP'),
+    ).toBeInTheDocument()
   })
 
   it('marks the overview navigation item as active', () => {
@@ -79,8 +82,15 @@ describe('AIOps frontend application', () => {
     ).not.toHaveAttribute('aria-current')
   })
 
+  it('renders log events on the direct log explorer route', async () => {
+    renderApp('/logs')
+
+    expect(
+      await screen.findByText('Synthetic log event'),
+    ).toBeInTheDocument()
+  })
+
   it.each([
-    ['/logs', 'Log explorer'],
     ['/incidents', 'Incidents'],
     ['/anomalies', 'Anomaly detection'],
     ['/root-cause', 'Root cause analysis'],
@@ -100,14 +110,8 @@ describe('AIOps frontend application', () => {
     ).toBeInTheDocument()
   })
 
-  it('provides valid links to the monitoring services', () => {
+  it('provides valid links to both monitoring services', () => {
     renderApp('/observability')
-
-    expect(
-      screen.getByRole('heading', {
-        name: 'Observability',
-      }),
-    ).toBeInTheDocument()
 
     const grafanaLink = screen.getByRole('link', {
       name: /Grafana dashboard/,

@@ -12,8 +12,20 @@ import { Link } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
 import { MetricCard } from '../components/MetricCard'
 import { MonitoringLinks } from '../components/MonitoringLinks'
+import { useLogs } from '../hooks/useLogs'
+import { DEFAULT_LOG_QUERY } from '../types/logs'
 
 export function OverviewPage() {
+  const logs = useLogs({
+    ...DEFAULT_LOG_QUERY,
+    size: 1,
+  })
+
+  const totalLogs =
+    logs.data && !logs.isError
+      ? logs.data.totalElements.toLocaleString()
+      : '—'
+
   return (
     <>
       <PageHeading
@@ -27,7 +39,7 @@ export function OverviewPage() {
       >
         <MetricCard
           label="Total log events"
-          value="—"
+          value={totalLogs}
           icon={FileText}
         />
 
@@ -53,11 +65,32 @@ export function OverviewPage() {
         />
       </section>
 
-      <div className="information-banner" role="status">
+      {logs.isPending && (
+        <p className="query-status" role="status">
+          Loading log totals...
+        </p>
+      )}
+
+      {logs.isError && (
+        <div className="query-error" role="alert">
+          <p>Log totals are temporarily unavailable.</p>
+
+          <button
+            className="action-button"
+            onClick={() => void logs.refetch()}
+            disabled={logs.isFetching}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="information-banner">
         <Info size={19} aria-hidden="true" />
+
         <p>
-          Live data is not connected yet.
-          Operational metrics will appear after API integration.
+          Incident and anomaly metrics will become available
+          after their frontend API integration.
         </p>
       </div>
 
@@ -84,7 +117,7 @@ export function OverviewPage() {
 
             <p>
               Detected incidents and lifecycle updates will
-              appear here when the API is connected.
+              appear here after incident API integration.
             </p>
           </div>
         </section>
@@ -94,7 +127,9 @@ export function OverviewPage() {
           aria-labelledby="monitoring-panel-title"
         >
           <div className="panel-header">
-            <h2 id="monitoring-panel-title">Operational monitoring</h2>
+            <h2 id="monitoring-panel-title">
+              Operational monitoring
+            </h2>
           </div>
 
           <MonitoringLinks />

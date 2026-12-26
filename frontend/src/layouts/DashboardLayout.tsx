@@ -2,6 +2,7 @@ import { Activity, ChevronRight, Server } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { navigationItems } from '../navigation'
+import { BackendHealthIndicator } from '../components/BackendHealthIndicator'
 
 export function DashboardLayout() {
   const location = useLocation()
@@ -68,7 +69,10 @@ export function DashboardLayout() {
             <strong>{currentPage?.label ?? 'Page not found'}</strong>
           </div>
 
-          <span className="environment-label">Development</span>
+          <div className="topbar-actions">
+            <BackendHealthIndicator />
+            <span className="environment-label">Development</span>
+          </div>
         </header>
 
         <main

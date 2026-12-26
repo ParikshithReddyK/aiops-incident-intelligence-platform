@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { OverviewPage } from './pages/OverviewPage'
+import { LogExplorerPage } from './pages/LogExplorerPage'
 import { FeaturePage } from './pages/FeaturePage'
 import { ObservabilityPage } from './pages/ObservabilityPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -12,15 +13,7 @@ export default function App() {
       <Route element={<DashboardLayout />}>
         <Route index element={<OverviewPage />} />
 
-        <Route
-          path="logs"
-          element={
-            <FeaturePage
-              title="Log explorer"
-              description="Search, filter and inspect application log events."
-            />
-          }
-        />
+        <Route path="logs" element={<LogExplorerPage />} />
 
         <Route
           path="incidents"
