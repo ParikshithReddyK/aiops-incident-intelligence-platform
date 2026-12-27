@@ -128,7 +128,7 @@ describe('AIOps frontend application', () => {
   it.each([
     ['/anomalies', 'Anomaly detection'],
     ['/root-cause', 'Root cause analysis'],
-  ])('renders the feature route %s', (path, heading) => {
+  ])('renders the intelligence route %s', (path, heading) => {
     renderApp(path)
 
     expect(
@@ -139,7 +139,7 @@ describe('AIOps frontend application', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'API integration pending',
+        name: 'Select an incident',
       }),
     ).toBeInTheDocument()
   })
@@ -174,14 +174,14 @@ describe('AIOps frontend application', () => {
     }
   })
 
-  it('returns to overview from a feature page', async () => {
+  it('returns to overview from an intelligence page', async () => {
     const user = userEvent.setup()
 
     renderApp('/anomalies')
 
     await user.click(
       screen.getByRole('link', {
-        name: 'Back to overview',
+        name: 'Overview',
       }),
     )
 
