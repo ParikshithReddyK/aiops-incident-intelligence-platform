@@ -3,9 +3,12 @@ import { Route, Routes } from 'react-router'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { OverviewPage } from './pages/OverviewPage'
 import { LogExplorerPage } from './pages/LogExplorerPage'
+import { IncidentManagementPage } from './pages/IncidentManagementPage'
 import { FeaturePage } from './pages/FeaturePage'
 import { ObservabilityPage } from './pages/ObservabilityPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+
+import './incidents.css'
 
 export default function App() {
   return (
@@ -13,16 +16,14 @@ export default function App() {
       <Route element={<DashboardLayout />}>
         <Route index element={<OverviewPage />} />
 
-        <Route path="logs" element={<LogExplorerPage />} />
+        <Route
+          path="logs"
+          element={<LogExplorerPage />}
+        />
 
         <Route
           path="incidents"
-          element={
-            <FeaturePage
-              title="Incidents"
-              description="Investigate and manage detected operational incidents."
-            />
-          }
+          element={<IncidentManagementPage />}
         />
 
         <Route

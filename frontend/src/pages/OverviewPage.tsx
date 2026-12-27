@@ -12,8 +12,25 @@ import { Link } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
 import { MetricCard } from '../components/MetricCard'
 import { MonitoringLinks } from '../components/MonitoringLinks'
+
+import {
+  IncidentSeverityBadge,
+  IncidentStatusBadge,
+} from '../components/IncidentBadges'
+
 import { useLogs } from '../hooks/useLogs'
+import { useIncidents } from '../hooks/useIncidents'
+
 import { DEFAULT_LOG_QUERY } from '../types/logs'
+
+function countValue(query: {
+  data?: { totalElements: number }
+  isError: boolean
+}): string {
+  return query.data && !query.isError
+    ? query.data.totalElements.toLocaleString()
+    : '—'
+}
 
 export function OverviewPage() {
   const logs = useLogs({
@@ -21,10 +38,41 @@ export function OverviewPage() {
     size: 1,
   })
 
-  const totalLogs =
-    logs.data && !logs.isError
-      ? logs.data.totalElements.toLocaleString()
-      : '—'
+  const openIncidents = useIncidents({
+    page: 0,
+    size: 1,
+    status: 'OPEN',
+  })
+
+  const criticalIncidents = useIncidents({
+    page: 0,
+    size: 1,
+    status: 'OPEN',
+    severity: 'CRITICAL',
+  })
+
+  const incidentActivity = useIncidents({
+    page: 0,
+    size: 5,
+  })
+
+  const loadingTotals =
+    logs.isPending ||
+    openIncidents.isPending ||
+    criticalIncidents.isPending
+
+  const totalsError =
+    logs.isError ||
+    openIncidents.isError ||
+    criticalIncidents.isError
+
+  function refreshTotals() {
+    void Promise.all([
+      logs.refetch(),
+      openIncidents.refetch(),
+      criticalIncidents.refetch(),
+    ])
+  }
 
   return (
     <>
@@ -39,20 +87,20 @@ export function OverviewPage() {
       >
         <MetricCard
           label="Total log events"
-          value={totalLogs}
+          value={countValue(logs)}
           icon={FileText}
         />
 
         <MetricCard
           label="Open incidents"
-          value="—"
+          value={countValue(openIncidents)}
           icon={TriangleAlert}
           tone="amber"
         />
 
         <MetricCard
-          label="Critical incidents"
-          value="—"
+          label="Critical open incidents"
+          value={countValue(criticalIncidents)}
           icon={Activity}
           tone="red"
         />
@@ -65,22 +113,27 @@ export function OverviewPage() {
         />
       </section>
 
-      {logs.isPending && (
+      {loadingTotals && (
         <p className="query-status" role="status">
-          Loading log totals...
+          Loading overview totals...
         </p>
       )}
 
-      {logs.isError && (
+      {totalsError && (
         <div className="query-error" role="alert">
-          <p>Log totals are temporarily unavailable.</p>
+          <p>Some operational totals are unavailable.</p>
 
           <button
+            type="button"
             className="action-button"
-            onClick={() => void logs.refetch()}
-            disabled={logs.isFetching}
+            disabled={
+              logs.isFetching ||
+              openIncidents.isFetching ||
+              criticalIncidents.isFetching
+            }
+            onClick={refreshTotals}
           >
-            Retry
+            Retry totals
           </button>
         </div>
       )}
@@ -89,8 +142,8 @@ export function OverviewPage() {
         <Info size={19} aria-hidden="true" />
 
         <p>
-          Incident and anomaly metrics will become available
-          after their frontend API integration.
+          ML anomaly totals will become available after
+          anomaly evidence integration.
         </p>
       </div>
 
@@ -100,7 +153,9 @@ export function OverviewPage() {
           aria-labelledby="incident-panel-title"
         >
           <div className="panel-header">
-            <h2 id="incident-panel-title">Incident activity</h2>
+            <h2 id="incident-panel-title">
+              Incident activity
+            </h2>
 
             <Link className="text-link" to="/incidents">
               View incidents
@@ -108,18 +163,67 @@ export function OverviewPage() {
             </Link>
           </div>
 
-          <div className="empty-state">
-            <span className="empty-state-icon">
-              <Activity size={30} aria-hidden="true" />
-            </span>
+          {incidentActivity.isPending && (
+            <div className="empty-state" role="status">
+              <p>Loading incident activity...</p>
+            </div>
+          )}
 
-            <h3>Incident data unavailable</h3>
+          {incidentActivity.isError && (
+            <div className="query-error" role="alert">
+              <p>Incident activity is unavailable.</p>
 
-            <p>
-              Detected incidents and lifecycle updates will
-              appear here after incident API integration.
-            </p>
-          </div>
+              <button
+                type="button"
+                className="action-button"
+                disabled={incidentActivity.isFetching}
+                onClick={() => void incidentActivity.refetch()}
+              >
+                Retry incidents
+              </button>
+            </div>
+          )}
+
+          {incidentActivity.data && !incidentActivity.isError && (
+            incidentActivity.data.content.length > 0 ? (
+              <ul className="overview-incident-list">
+                {incidentActivity.data.content.map((incident) => (
+                  <li
+                    key={incident.id}
+                    className="overview-incident-item"
+                  >
+                    <div className="overview-incident-text">
+                      <strong>{incident.title}</strong>
+                      <span>{incident.serviceName}</span>
+                    </div>
+
+                    <div className="overview-incident-badges">
+                      <IncidentSeverityBadge
+                        severity={incident.severity}
+                      />
+
+                      <IncidentStatusBadge
+                        status={incident.status}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="empty-state">
+                <span className="empty-state-icon">
+                  <Activity size={30} aria-hidden="true" />
+                </span>
+
+                <h3>No detected incidents</h3>
+
+                <p>
+                  Detected incidents will appear here
+                  when they are recorded by the backend.
+                </p>
+              </div>
+            )
+          )}
         </section>
 
         <section

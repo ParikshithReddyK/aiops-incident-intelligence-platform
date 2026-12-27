@@ -18,15 +18,18 @@ export function isRecord(
   )
 }
 
+type HttpMethod = 'GET' | 'PATCH'
+
 export async function requestJson(
   path: string,
   signal?: AbortSignal,
+  method: HttpMethod = 'GET',
 ): Promise<unknown> {
   let response: Response
 
   try {
     response = await fetch(path, {
-      method: 'GET',
+      method,
       headers: {
         Accept: 'application/json',
       },
@@ -44,7 +47,7 @@ export async function requestJson(
   if (!response.ok) {
     let message = `Backend request failed (HTTP ${response.status}).`
 
-    if (response.status === 400) {
+    if ([400, 404, 409].includes(response.status)) {
       const body: unknown = await response.json().catch(() => null)
 
       if (isRecord(body) && typeof body.message === 'string') {

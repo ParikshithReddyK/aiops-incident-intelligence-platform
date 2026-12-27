@@ -7,6 +7,7 @@ import {
   makeLogPage,
   mockBackend,
   renderApp,
+  TEST_INCIDENT,
 } from './testUtils'
 
 describe('AIOps frontend application', () => {
@@ -16,7 +17,7 @@ describe('AIOps frontend application', () => {
     )
   })
 
-  it('renders actual log totals without fabricating incident metrics', async () => {
+  it('renders live overview totals without fabricated anomaly metrics', async () => {
     renderApp()
 
     expect(
@@ -25,9 +26,29 @@ describe('AIOps frontend application', () => {
       }),
     ).toBeInTheDocument()
 
-    expect(await screen.findByText('34')).toBeInTheDocument()
+    const summary = screen.getByRole('region', {
+      name: 'Operational summary',
+    })
 
-    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(
+      await within(summary).findByText('34'),
+    ).toBeInTheDocument()
+
+    expect(
+      await within(summary).findByText('1'),
+    ).toBeInTheDocument()
+
+    expect(
+      await within(summary).findByText('0'),
+    ).toBeInTheDocument()
+
+    expect(
+      within(summary).getAllByText('—'),
+    ).toHaveLength(1)
+
+    expect(
+      await screen.findByText(TEST_INCIDENT.title),
+    ).toBeInTheDocument()
 
     expect(
       await screen.findByText('Backend UP'),
@@ -90,8 +111,21 @@ describe('AIOps frontend application', () => {
     ).toBeInTheDocument()
   })
 
+  it('renders live incidents on the incident route', async () => {
+    renderApp('/incidents')
+
+    expect(
+      await screen.findByText(TEST_INCIDENT.title),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Incidents',
+      }),
+    ).toBeInTheDocument()
+  })
+
   it.each([
-    ['/incidents', 'Incidents'],
     ['/anomalies', 'Anomaly detection'],
     ['/root-cause', 'Root cause analysis'],
   ])('renders the feature route %s', (path, heading) => {
@@ -143,7 +177,7 @@ describe('AIOps frontend application', () => {
   it('returns to overview from a feature page', async () => {
     const user = userEvent.setup()
 
-    renderApp('/incidents')
+    renderApp('/anomalies')
 
     await user.click(
       screen.getByRole('link', {

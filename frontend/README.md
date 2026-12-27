@@ -19,16 +19,15 @@ The web application for the AIOps Incident Intelligence Platform.
 - Node.js 24.x
 - npm
 - Running Spring Boot backend for live data
-- Running PostgreSQL database for persistent log retrieval
+- Running PostgreSQL database
 
 ## Install Dependencies
 
     npm ci
 
-The package-lock.json file provides reproducible dependency
-installation.
+The dependency lock file provides reproducible installation.
 
-## Start the Development Server
+## Development Server
 
     npm run dev
 
@@ -36,26 +35,21 @@ Open:
 
     http://127.0.0.1:5173/
 
-The server listens on the local loopback interface.
+The development server listens on the loopback interface.
 
 ## Backend Integration
 
-The frontend makes same-origin requests using relative paths.
-
-Vite forwards API requests to:
+Vite forwards same-origin requests to:
 
     http://127.0.0.1:8080
 
-Supported proxy paths:
+Proxy paths:
 
 - /api/*
 - /actuator/health
 
-The development and preview proxies avoid requiring additional
-backend CORS configuration for this local setup.
-
 Production deployment requires a separately configured reverse
-proxy, appropriate authentication and SPA route fallback.
+proxy, authentication and SPA route fallback.
 
 ## Application Routes
 
@@ -70,13 +64,28 @@ proxy, appropriate authentication and SPA route fallback.
 
 Unknown routes render the application not-found page.
 
+## Operations Overview
+
+The overview displays:
+
+- Total stored log events
+- Incidents with OPEN status
+- CRITICAL incidents with OPEN status
+- Incident activity
+- Links to monitoring tools
+
+Counts are retrieved from backend pagination metadata rather
+than computed from the displayed rows.
+
+ML anomaly totals remain unavailable pending evidence integration.
+
 ## Live Log Explorer
 
-The log explorer uses:
+Endpoint:
 
     GET /api/v1/logs/page
 
-Supported features:
+Features:
 
 - Exact service name filtering
 - Log level filtering
@@ -84,44 +93,70 @@ Supported features:
 - Server-side pagination
 - Timestamp sorting
 - Configurable page size
-- Manual refresh
 - Loading, empty and error states
+- Manual refresh
 
-Date and time filters are entered in the browser's local time
-zone and converted to UTC before transmission.
+Time filters use browser-local time converted to UTC.
 
-The start timestamp is inclusive. The end timestamp is exclusive.
+The start timestamp is inclusive and the end timestamp
+is exclusive. Displayed log timestamps use UTC.
 
-Log timestamps are displayed in UTC.
+## Incident Management
 
-Supported log levels:
+Endpoints:
 
-- TRACE
-- DEBUG
-- INFO
-- WARN
-- ERROR
+    GET /api/v1/incidents
+    PATCH /api/v1/incidents/{id}/acknowledge
+    PATCH /api/v1/incidents/{id}/resolve
 
-## Backend Health Monitoring
+Supported statuses:
 
-The health indicator retrieves:
+- OPEN
+- ACKNOWLEDGED
+- RESOLVED
+
+Supported severities:
+
+- LOW
+- MEDIUM
+- HIGH
+- CRITICAL
+
+Incidents support service name, status and severity filtering,
+pagination and manual refresh.
+
+The interface exposes acknowledgment for OPEN incidents
+and resolution for ACKNOWLEDGED incidents.
+
+Each lifecycle action requires explicit confirmation.
+
+Lifecycle changes are persisted by the backend, which validates
+all transitions and maintains the audit history.
+
+The frontend does not optimistically change incident statuses.
+Related incident queries are invalidated after mutations settle,
+including failed requests.
+
+Mutations are not automatically retried.
+
+## Backend Health
 
     GET /actuator/health
 
-Health is refreshed periodically while the application is active.
-
-Backend health does not independently verify the health of every
-external intelligence or monitoring service.
+The health indicator refreshes periodically while the application
+is active. It does not independently establish the health of all
+external intelligence and monitoring services.
 
 ## API Client
 
-The HTTP client handles network failures, HTTP errors and invalid
-JSON responses.
+The client handles:
 
-Successful log page responses are validated at runtime.
-
-TanStack Query provides request caching, asynchronous query
-management and cancellation when queries become inactive.
+- Network failures
+- HTTP errors
+- Invalid JSON
+- Runtime response validation
+- Request cancellation
+- Query caching and invalidation
 
 ## Quality Checks
 
@@ -132,7 +167,7 @@ management and cancellation when queries become inactive.
 Frontend tests use mocked API responses and do not require
 a running backend, database or Docker containers.
 
-Preview the production build locally:
+Preview the generated production build locally:
 
     npm run preview
 
@@ -146,33 +181,33 @@ Prometheus:
 
     http://127.0.0.1:9090/targets
 
-These links require the monitoring containers to be running.
+Monitoring containers must be running.
 
 ## Implementation Status
 
-- [x] React and TypeScript application foundation
-- [x] Responsive application layout
+- [x] React and TypeScript frontend foundation
+- [x] Responsive dashboard layout
 - [x] Client-side routing
 - [x] Reusable UI components
-- [x] Monitoring tool navigation
-- [x] Type-safe REST API client
+- [x] Typed REST API integration
 - [x] Runtime response validation
-- [x] TanStack Query integration
-- [x] Live backend health indicator
-- [x] Live total log count
-- [x] Log exploration and filtering
-- [x] Server-side log pagination and sorting
+- [x] TanStack Query caching
+- [x] Backend health monitoring
+- [x] Live log exploration
+- [x] Server-side log filtering and pagination
+- [x] Live incident dashboard statistics
+- [x] Incident filtering and pagination
+- [x] Incident lifecycle management
+- [x] Lifecycle confirmation and query invalidation
 - [x] Automated frontend tests
-- [ ] Live incident and anomaly metrics
-- [ ] Incident lifecycle management
-- [ ] Anomaly evidence visualization
+- [ ] Incident detail view
+- [ ] Incident audit history visualization
+- [ ] Incident correlation visualization
+- [ ] ML anomaly evidence visualization
 - [ ] Root cause analysis visualization
 - [ ] Authentication and authorization
 
-Remaining dashboard metrics are displayed as unavailable until
-their corresponding backend integrations are implemented.
-
-This application is currently intended for local development.
+The frontend is currently intended for local development.
 
 Generated dependencies and build artifacts are excluded from
 version control.
