@@ -4,11 +4,13 @@ import { DashboardLayout } from './layouts/DashboardLayout'
 import { OverviewPage } from './pages/OverviewPage'
 import { LogExplorerPage } from './pages/LogExplorerPage'
 import { IncidentManagementPage } from './pages/IncidentManagementPage'
+import { IncidentDetailPage } from './pages/IncidentDetailPage'
 import { FeaturePage } from './pages/FeaturePage'
 import { ObservabilityPage } from './pages/ObservabilityPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 import './incidents.css'
+import './incident-details.css'
 
 export default function App() {
   return (
@@ -24,6 +26,11 @@ export default function App() {
         <Route
           path="incidents"
           element={<IncidentManagementPage />}
+        />
+
+        <Route
+          path="incidents/:incidentId"
+          element={<IncidentDetailPage />}
         />
 
         <Route

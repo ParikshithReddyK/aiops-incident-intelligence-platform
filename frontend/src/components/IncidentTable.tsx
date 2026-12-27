@@ -1,7 +1,11 @@
+import { Link } from 'react-router'
+
 import {
   IncidentSeverityBadge,
   IncidentStatusBadge,
 } from './IncidentBadges'
+
+import { UtcTimestamp } from './UtcTimestamp'
 
 import type {
   Incident,
@@ -16,10 +20,6 @@ interface IncidentTableProps {
   onRequest: (transition: IncidentTransition) => void
   onConfirm: () => void
   onCancel: () => void
-}
-
-function formatUtc(timestamp: string) {
-  return timestamp.replace('T', ' ').replace(/Z$/, ' UTC')
 }
 
 function availableAction(
@@ -73,13 +73,24 @@ export function IncidentTable({
           {incidents.map((incident) => {
             const action = availableAction(incident)
 
-            const confirming =
+            const selected =
               selectedAction?.id === incident.id
+                ? selectedAction
+                : null
+
+            const statusChanged =
+              selected !== null &&
+              selected.action !== action
 
             return (
               <tr key={incident.id}>
                 <td className="incident-title-cell">
-                  <strong>{incident.title}</strong>
+                  <Link
+                    className="incident-title-link"
+                    to={`/incidents/${encodeURIComponent(incident.id)}`}
+                  >
+                    {incident.title}
+                  </Link>
 
                   <p className="incident-description">
                     {incident.description}
@@ -115,53 +126,45 @@ export function IncidentTable({
                 </td>
 
                 <td className="log-timestamp">
-                  <time dateTime={incident.detectedAt}>
-                    {formatUtc(incident.detectedAt)}
-                  </time>
+                  <UtcTimestamp value={incident.detectedAt} />
                 </td>
 
                 <td>
-                  {confirming && selectedAction?.action !== action ? (
+                  {selected ? (
                     <div
                       className="incident-confirmation"
                       role="group"
-                      aria-label="Incident status changed"
+                      aria-label={
+                        statusChanged
+                          ? 'Incident status changed'
+                          : `Confirm action for ${incident.title}`
+                      }
                     >
-                      <p>
-                        Incident status changed. Review the new status.
-                      </p>
+                      {statusChanged ? (
+                        <p>
+                          Incident status changed.
+                          Review the new status.
+                        </p>
+                      ) : (
+                        <>
+                          <p>
+                            {action === 'acknowledge'
+                              ? 'Acknowledge this incident?'
+                              : 'Resolve this incident?'}
+                          </p>
 
-                      <button
-                        type="button"
-                        className="action-button"
-                        disabled={busy}
-                        onClick={onCancel}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : confirming && action ? (
-                    <div
-                      className="incident-confirmation"
-                      role="group"
-                      aria-label={`Confirm action for ${incident.title}`}
-                    >
-                      <p>
-                        {action === 'acknowledge'
-                          ? 'Acknowledge this incident?'
-                          : 'Resolve this incident?'}
-                      </p>
-
-                      <button
-                        type="button"
-                        className="primary-button"
-                        disabled={busy}
-                        onClick={onConfirm}
-                      >
-                        {action === 'acknowledge'
-                          ? 'Confirm acknowledgment'
-                          : 'Confirm resolution'}
-                      </button>
+                          <button
+                            type="button"
+                            className="primary-button"
+                            disabled={busy}
+                            onClick={onConfirm}
+                          >
+                            {action === 'acknowledge'
+                              ? 'Confirm acknowledgment'
+                              : 'Confirm resolution'}
+                          </button>
+                        </>
+                      )}
 
                       <button
                         type="button"
@@ -176,7 +179,9 @@ export function IncidentTable({
                     <button
                       type="button"
                       className="action-button"
-                      disabled={busy || selectedAction !== null}
+                      disabled={
+                        busy || selectedAction !== null
+                      }
                       onClick={() =>
                         onRequest({
                           id: incident.id,

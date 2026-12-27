@@ -48,8 +48,8 @@ Proxy paths:
 - /api/*
 - /actuator/health
 
-Production deployment requires a separately configured reverse
-proxy, authentication and SPA route fallback.
+Production deployment requires a separate reverse proxy,
+authentication and SPA route fallback.
 
 ## Application Routes
 
@@ -58,11 +58,15 @@ proxy, authentication and SPA route fallback.
 | / | Operations overview |
 | /logs | Log explorer |
 | /incidents | Incident management |
+| /incidents/:incidentId | Incident investigation |
 | /anomalies | Anomaly detection |
 | /root-cause | Root cause analysis |
 | /observability | Monitoring tools |
 
 Unknown routes render the application not-found page.
+
+Malformed incident identifiers are rejected before an
+incident API request is issued.
 
 ## Operations Overview
 
@@ -71,15 +75,14 @@ The overview displays:
 - Total stored log events
 - Incidents with OPEN status
 - CRITICAL incidents with OPEN status
-- Incident activity
+- Incident activity with links to investigation pages
 - Links to monitoring tools
 
-Counts are retrieved from backend pagination metadata rather
-than computed from the displayed rows.
+Counts come from backend pagination metadata.
 
 ML anomaly totals remain unavailable pending evidence integration.
 
-## Live Log Explorer
+## Log Explorer
 
 Endpoint:
 
@@ -97,9 +100,8 @@ Features:
 - Manual refresh
 
 Time filters use browser-local time converted to UTC.
-
-The start timestamp is inclusive and the end timestamp
-is exclusive. Displayed log timestamps use UTC.
+The start timestamp is inclusive and the end is exclusive.
+Displayed timestamps use UTC.
 
 ## Incident Management
 
@@ -109,29 +111,20 @@ Endpoints:
     PATCH /api/v1/incidents/{id}/acknowledge
     PATCH /api/v1/incidents/{id}/resolve
 
-Supported statuses:
+The interface supports:
 
-- OPEN
-- ACKNOWLEDGED
-- RESOLVED
+- Status, severity and service name filtering
+- Pagination
+- Incident acknowledgment and resolution
+- Confirmation before lifecycle changes
+- Links to individual incident investigation pages
 
-Supported severities:
+The sequential UI workflow is:
 
-- LOW
-- MEDIUM
-- HIGH
-- CRITICAL
+    OPEN -> ACKNOWLEDGED -> RESOLVED
 
-Incidents support service name, status and severity filtering,
-pagination and manual refresh.
-
-The interface exposes acknowledgment for OPEN incidents
-and resolution for ACKNOWLEDGED incidents.
-
-Each lifecycle action requires explicit confirmation.
-
-Lifecycle changes are persisted by the backend, which validates
-all transitions and maintains the audit history.
+The backend validates lifecycle transitions and persists
+the incident state and audit history.
 
 The frontend does not optimistically change incident statuses.
 Related incident queries are invalidated after mutations settle,
@@ -139,15 +132,54 @@ including failed requests.
 
 Mutations are not automatically retried.
 
+## Incident Investigation
+
+Endpoints:
+
+    GET /api/v1/incidents/{id}
+    GET /api/v1/incidents/{id}/history
+    GET /api/v1/incidents/{id}/related
+
+Investigation pages display:
+
+- Incident title and description
+- Severity and status
+- Service and detection rule
+- Event count
+- Detection window boundaries
+- Detection timestamp
+- Incident identifier
+- Persisted lifecycle history
+- Related incidents
+
+Lifecycle history is displayed chronologically.
+Empty history responses do not generate simulated audit entries.
+
+Related incidents use the backend default maximum window
+gap of 10 minutes and server-side pagination.
+
+Related incident navigation resets the pagination state.
+
+Temporal and service-based correlation does not establish
+root causation.
+
+The detail, history and correlation queries have separate
+loading and error handling.
+
+Investigation pages are read-only. Lifecycle mutations remain
+available through the incident management dashboard.
+
 ## Backend Health
 
     GET /actuator/health
 
-The health indicator refreshes periodically while the application
-is active. It does not independently establish the health of all
-external intelligence and monitoring services.
+The health indicator refreshes periodically while the
+application is active.
 
-## API Client
+Backend health does not independently establish the health
+of every external intelligence or monitoring service.
+
+## REST API Client
 
 The client handles:
 
@@ -155,7 +187,8 @@ The client handles:
 - HTTP errors
 - Invalid JSON
 - Runtime response validation
-- Request cancellation
+- Incident identifier validation
+- Cancellation of inactive queries
 - Query caching and invalidation
 
 ## Quality Checks
@@ -167,7 +200,7 @@ The client handles:
 Frontend tests use mocked API responses and do not require
 a running backend, database or Docker containers.
 
-Preview the generated production build locally:
+Preview the production build:
 
     npm run preview
 
@@ -185,24 +218,21 @@ Monitoring containers must be running.
 
 ## Implementation Status
 
-- [x] React and TypeScript frontend foundation
+- [x] React and TypeScript application
 - [x] Responsive dashboard layout
 - [x] Client-side routing
-- [x] Reusable UI components
-- [x] Typed REST API integration
+- [x] Type-safe REST API integration
 - [x] Runtime response validation
-- [x] TanStack Query caching
-- [x] Backend health monitoring
+- [x] Query caching and invalidation
+- [x] Live backend health monitoring
 - [x] Live log exploration
-- [x] Server-side log filtering and pagination
-- [x] Live incident dashboard statistics
+- [x] Incident dashboard statistics
 - [x] Incident filtering and pagination
 - [x] Incident lifecycle management
-- [x] Lifecycle confirmation and query invalidation
+- [x] Incident investigation pages
+- [x] Persisted lifecycle history visualization
+- [x] Related incident visualization and navigation
 - [x] Automated frontend tests
-- [ ] Incident detail view
-- [ ] Incident audit history visualization
-- [ ] Incident correlation visualization
 - [ ] ML anomaly evidence visualization
 - [ ] Root cause analysis visualization
 - [ ] Authentication and authorization

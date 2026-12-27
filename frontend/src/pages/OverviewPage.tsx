@@ -20,7 +20,6 @@ import {
 
 import { useLogs } from '../hooks/useLogs'
 import { useIncidents } from '../hooks/useIncidents'
-
 import { DEFAULT_LOG_QUERY } from '../types/logs'
 
 function countValue(query: {
@@ -193,7 +192,13 @@ export function OverviewPage() {
                     className="overview-incident-item"
                   >
                     <div className="overview-incident-text">
-                      <strong>{incident.title}</strong>
+                      <Link
+                        className="incident-title-link"
+                        to={`/incidents/${encodeURIComponent(incident.id)}`}
+                      >
+                        {incident.title}
+                      </Link>
+
                       <span>{incident.serviceName}</span>
                     </div>
 
