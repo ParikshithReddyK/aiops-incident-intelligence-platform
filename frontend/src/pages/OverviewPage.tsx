@@ -3,7 +3,7 @@ import {
   ArrowRight,
   BrainCircuit,
   FileText,
-  Info,
+  ListChecks,
   TriangleAlert,
 } from 'lucide-react'
 
@@ -12,6 +12,7 @@ import { Link } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
 import { MetricCard } from '../components/MetricCard'
 import { MonitoringLinks } from '../components/MonitoringLinks'
+import { OperationsCharts } from '../components/OperationsCharts'
 
 import {
   IncidentSeverityBadge,
@@ -58,18 +59,19 @@ export function OverviewPage() {
   const loadingTotals =
     logs.isPending ||
     openIncidents.isPending ||
-    criticalIncidents.isPending
+    criticalIncidents.isPending || incidentActivity.isPending
 
   const totalsError =
     logs.isError ||
     openIncidents.isError ||
-    criticalIncidents.isError
+    criticalIncidents.isError || incidentActivity.isError
 
   function refreshTotals() {
     void Promise.all([
       logs.refetch(),
       openIncidents.refetch(),
       criticalIncidents.refetch(),
+      incidentActivity.refetch(),
     ])
   }
 
@@ -105,9 +107,9 @@ export function OverviewPage() {
         />
 
         <MetricCard
-          label="ML anomalies"
-          value="—"
-          icon={BrainCircuit}
+          label="Total incidents"
+          value={countValue(incidentActivity)}
+          icon={ListChecks}
           tone="purple"
         />
       </section>
@@ -128,7 +130,7 @@ export function OverviewPage() {
             disabled={
               logs.isFetching ||
               openIncidents.isFetching ||
-              criticalIncidents.isFetching
+              criticalIncidents.isFetching || incidentActivity.isFetching
             }
             onClick={refreshTotals}
           >
@@ -137,14 +139,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <div className="information-banner">
-        <Info size={19} aria-hidden="true" />
-
-        <p>
-          ML anomaly totals will become available after
-          anomaly evidence integration.
-        </p>
-      </div>
+      <OperationsCharts />
 
       <div className="overview-grid">
         <section

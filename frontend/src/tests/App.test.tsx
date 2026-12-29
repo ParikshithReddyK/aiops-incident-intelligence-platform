@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -17,7 +17,7 @@ describe('AIOps frontend application', () => {
     )
   })
 
-  it('renders live overview totals without fabricated anomaly metrics', async () => {
+  it('renders exact live overview totals without fabricated metrics', async () => {
     renderApp()
 
     expect(
@@ -34,18 +34,12 @@ describe('AIOps frontend application', () => {
       await within(summary).findByText('34'),
     ).toBeInTheDocument()
 
-    expect(
-      await within(summary).findByText('1'),
-    ).toBeInTheDocument()
-
-    expect(
-      await within(summary).findByText('0'),
-    ).toBeInTheDocument()
-
-    expect(
-      within(summary).getAllByText('—'),
-    ).toHaveLength(1)
-
+    await waitFor(() => {
+      expect(within(summary).getAllByText('1')).toHaveLength(2)
+      expect(within(summary).getByText('0')).toBeInTheDocument()
+      expect(within(summary).queryByText('—')).not.toBeInTheDocument()
+    })
+    expect(within(summary).getByText('Total incidents')).toBeInTheDocument()
     expect(
       await screen.findByText(TEST_INCIDENT.title),
     ).toBeInTheDocument()
