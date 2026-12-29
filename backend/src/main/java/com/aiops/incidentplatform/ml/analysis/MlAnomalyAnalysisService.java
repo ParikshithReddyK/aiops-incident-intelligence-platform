@@ -153,6 +153,29 @@ public class MlAnomalyAnalysisService {
         );
     }
 
+    /**
+     * Replay exactly one service in an already completed, aligned observation
+     * window. Collection and HTTP inference retain their existing boundaries.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public MlAnalysisModels.ServiceResult analyzeCompletedServiceWindow(
+            String serviceName,
+            Instant windowEnd
+    ) {
+        Objects.requireNonNull(serviceName);
+        Objects.requireNonNull(windowEnd);
+        long seconds = properties.windowDuration().getSeconds();
+        if (serviceName.isBlank()
+                || windowEnd.getNano() != 0
+                || Math.floorMod(windowEnd.getEpochSecond(), seconds) != 0
+                || windowEnd.isAfter(Instant.now())) {
+            throw new IllegalArgumentException(
+                    "A service and completed aligned window are required"
+            );
+        }
+        return analyzeService(serviceName, windowEnd);
+    }
+
     private MlAnalysisModels.ServiceResult analyzeService(
             String serviceName,
             Instant windowEnd
