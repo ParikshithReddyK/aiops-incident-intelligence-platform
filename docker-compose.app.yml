@@ -1,0 +1,104 @@
+# Extend docker-compose.yml without redefining or replacing PostgreSQL.
+services:
+  ml-service:
+    image: aiops-ml-service:local
+    build:
+      context: ./ml-service
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      AIOPS_MODEL_DIR: /models/isolation_forest
+    volumes:
+      - type: bind
+        source: "${AIOPS_LOCAL_MODEL_DIR:-./ml-service/models/isolation_forest}"
+        target: /models/isolation_forest
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${AIOPS_ML_PORT:-8000}:8000"
+    # In the full stack, readiness includes the mounted trained model.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ml/model', timeout=8).close()"
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    image: aiops-backend:local
+    build:
+      context: ./backend
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Database name is required}"
+      SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Database user is required}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Database password is required}"
+      AIOPS_DETECTION_ENABLED: "${AIOPS_DETECTION_ENABLED:-true}"
+      AIOPS_DETECTION_SCHEDULING_ENABLED: "${AIOPS_DETECTION_SCHEDULING_ENABLED:-false}"
+      AIOPS_ERROR_THRESHOLD: "${AIOPS_ERROR_THRESHOLD:-50}"
+      AIOPS_ERROR_WINDOW_MINUTES: "${AIOPS_ERROR_WINDOW_MINUTES:-5}"
+      AIOPS_ERROR_SEVERITY: "${AIOPS_ERROR_SEVERITY:-HIGH}"
+      AIOPS_WARNING_ENABLED: "${AIOPS_WARNING_ENABLED:-false}"
+      AIOPS_WARNING_THRESHOLD: "${AIOPS_WARNING_THRESHOLD:-100}"
+      AIOPS_WARNING_WINDOW_MINUTES: "${AIOPS_WARNING_WINDOW_MINUTES:-5}"
+      AIOPS_WARNING_SEVERITY: "${AIOPS_WARNING_SEVERITY:-MEDIUM}"
+    # Explicit Spring properties avoid ambiguity in environment-variable
+    # mapping for hyphenated configuration keys.
+    command:
+      - "--aiops.ml.url=http://ml-service:8000"
+      - "--aiops.ml.hybrid.mode=${AIOPS_ML_HYBRID_MODE:-HYBRID}"
+      - "--aiops.ml.analysis.scheduling-enabled=${AIOPS_ML_ANALYSIS_SCHEDULING_ENABLED:-false}"
+      - "--aiops.ml.analysis.window-minutes=${AIOPS_ML_WINDOW_MINUTES:-5}"
+      - "--aiops.ml.analysis.baseline-windows=${AIOPS_ML_BASELINE_WINDOWS:-5}"
+      - "--aiops.ml.analysis.max-logs-per-window=${AIOPS_ML_MAX_LOGS_PER_WINDOW:-5000}"
+      - "--aiops.ml.analysis.max-logs-per-analysis=${AIOPS_ML_MAX_LOGS_PER_ANALYSIS:-10000}"
+      - "--aiops.ml.analysis.max-services-per-run=${AIOPS_ML_MAX_SERVICES_PER_RUN:-25}"
+    ports:
+      - "127.0.0.1:${AIOPS_BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  frontend:
+    image: aiops-frontend:local
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AIOPS_FRONTEND_PORT:-5173}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

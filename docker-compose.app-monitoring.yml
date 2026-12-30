@@ -1,0 +1,18 @@
+# Apply after docker-compose.yml, docker-compose.app.yml and
+# docker-compose.monitoring.yml. Keep host-mode monitoring unchanged.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: monitoring
+    networks:
+      - default
+      - monitoring
+
+  prometheus:
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      # Compose merges volumes by container destination. This replaces only
+      # the scrape configuration, retaining the existing Prometheus data volume.
+      - ./monitoring/prometheus/prometheus.container.yml:/etc/prometheus/prometheus.yml:ro
