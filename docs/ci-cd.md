@@ -31,9 +31,9 @@ live verification script and checks that all expected tests actually ran.
 | Job | Checks |
 | --- | --- |
 | Backend | Gradle clean build, unit and PostgreSQL Testcontainers tests |
-| ML and simulation | Pinned numerical dependencies, FastAPI/ML tests, synthetic-data script tests |
+| ML and simulation | Pinned numerical dependencies, FastAPI/ML tests, synthetic-data and security-check tests, tracked-repository safeguards |
 | Frontend | Lockfile install, TypeScript typecheck, Vitest, production build |
-| Integration | Container builds, synthetic model publication, isolated write/read smoke test, full Compose health and monitoring, live hybrid tests |
+| Integration | Container builds, synthetic model publication, isolated write/read smoke test, full Compose health and monitoring, runtime safeguards, live hybrid tests |
 | Publish | Version-tag pushes only; checksum and image label validation, GHCR publication |
 
 ## Reproducible model verification
@@ -60,8 +60,10 @@ first runs the standalone container smoke script.
 
 It then starts the full Compose stack with monitoring and checks model
 availability, health, same-origin API routing, persisted-data retrieval,
-Prometheus scraping and Grafana connectivity. Finally, it runs the live
-hybrid verification script against the containerized ML service.
+Prometheus scraping and Grafana connectivity. It also runs the read-only local security checker against the deployed
+containers. Finally, it runs the live hybrid verification script against
+the containerized ML service. See [release-validation.md](release-validation.md)
+for the scope and limitations of these checks.
 
 The cleanup step removes only the uniquely named disposable Compose project
 and its volumes and deletes the temporary environment files. These destructive

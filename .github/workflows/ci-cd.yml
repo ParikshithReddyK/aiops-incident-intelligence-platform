@@ -93,6 +93,9 @@ jobs:
       - name: Run synthetic demonstration script tests
         run: python -m pytest -q scripts/tests --junitxml="$RUNNER_TEMP/simulation-tests.xml"
 
+      - name: Verify tracked repository security safeguards
+        run: python scripts/verify_local_security.py --repository-only
+
       - name: Upload Python test reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -240,6 +243,7 @@ jobs:
           AIOPS_ML_URL: http://127.0.0.1:8000
         run: |
           bash scripts/verify-compose-deployment.sh --monitoring
+          python scripts/verify_local_security.py
           # The script explicitly enables the opt-in Java live tests and
           # validates that they executed rather than being skipped.
           bash scripts/verify-live-hybrid.sh
