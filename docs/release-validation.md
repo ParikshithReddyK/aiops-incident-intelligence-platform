@@ -28,13 +28,10 @@ not hard-coded test assertions.
 
 ## 2. Run the security checklist
 
-Stage the intended source files so the index contains the changes to be released:
+Stage the intended source files for the commit under review so the index contains the changes to be released. Then run:
 
 ```bash
 python3 -m unittest discover -s scripts/tests -p test_release_security.py -v
-git add scripts/verify_local_security.py scripts/tests/test_release_security.py \
-  docs/release-validation.md docs/ci-cd.md .github/workflows/ci-cd.yml
-
 git diff --cached --check
 python3 scripts/verify_local_security.py
 ```
@@ -110,17 +107,37 @@ Python/unit tests. It also runs the complete runtime security check after
 starting its disposable monitored stack and before the live hybrid tests.
 The normal branch workflow must succeed before creating a release tag.
 
-Release checklist:
+### Recorded release-candidate evidence
 
-- [ ] All component tests and production builds pass in GitHub Actions.
-- [ ] Local monitored Compose deployment verification passes.
-- [ ] Repository and runtime security checklist passes.
-- [ ] Three live hybrid integration tests execute and pass.
-- [ ] Review the final README and deployment instructions for accuracy.
-- [ ] Review release-tag and GHCR publishing permissions before tagging.
+At the January 1, 2027 review of commit `caf64e6`:
 
-Record the actual results for the final release commit. Ordinary branch pushes
-do not publish container images.
+| Gate | Observed result |
+| --- | --- |
+| Local Compose deployment with monitoring | All six services healthy; deployment verifier passed |
+| Security unit tests | 13 passed |
+| Repository and runtime safeguards | Passed for the inspected Git index and all six containers |
+| Live hybrid integration | 3 executed, 0 skipped, 0 failures, 0 errors |
+| Initial GitHub Actions run for `20ea8f3` | Successful in 4 minutes 45 seconds, as shown in the Actions dashboard |
+| Updated CI run for `caf64e6` | In progress at the time of the screenshot |
+| Tagged image publication | Not yet verified |
+
+These are historical local and workflow observations, not a claim that later
+revisions or tags have passed. Review the live Actions status for the exact
+commit you intend to release.
+
+### Final release checklist
+
+- [ ] Latest main commit has a successful Actions run; all component tests,
+  production builds, repository and deployment checks, and live hybrid tests pass.
+- [ ] Local monitored deployment and security verification succeed.
+- [ ] Final README, architecture, demonstration and known limitations are reviewed.
+- [ ] GHCR package publication permissions and target release tag are reviewed.
+
+Only when the checklist passes, follow the explicit version-tag instructions
+in [CI/CD](ci-cd.md). Ordinary branch pushes do not publish container images.
+Verify the tag-triggered workflow and all three image tags before announcing
+a published release. A tag-triggered failure requires investigation, not
+disabling a gate.
 
 ## Known remaining production gaps
 

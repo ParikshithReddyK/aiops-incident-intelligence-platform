@@ -1,171 +1,303 @@
-
 # AIOps Incident Intelligence Platform
 
-An AI-powered incident intelligence platform designed to improve
-incident detection, log analysis, and root-cause investigation
-in distributed software systems.
+[![AIOps CI/CD](https://github.com/ParikshithReddyK/aiops-incident-intelligence-platform/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/ParikshithReddyK/aiops-incident-intelligence-platform/actions/workflows/ci-cd.yml)
 
-## Problem Statement
+A full-stack, local-first AIOps platform that turns application logs into actionable incident evidence. It combines configurable detection rules, statistical anomaly detection and Isolation Forest inference with incident lifecycle management, temporal correlation and explainable root-cause ranking.
 
-Modern distributed systems generate large volumes of application
-logs and operational events. Identifying anomalies and investigating
-production incidents manually can be time-consuming and complex.
+Built as an independent engineering project exploring the intersection of backend systems, applied machine learning, observability and reproducible software delivery.
 
-This project aims to combine backend engineering, machine learning,
-and generative AI to assist engineers in detecting and investigating
-system incidents efficiently.
+**Status:** Release candidate for the first stable portfolio demonstration (January 2027). The latest CI status is shown by the workflow badge. This is a local demonstration, not a production-ready managed AIOps service.
 
-## Project Objectives
+## What it does
 
-- Build a scalable application log ingestion pipeline.
-- Detect anomalous system behavior using machine learning.
-- Automate incident classification and severity assessment.
-- Enable AI-assisted root-cause investigation.
-- Retrieve relevant historical incidents and troubleshooting knowledge.
-- Evaluate detection accuracy, latency, and system performance.
+| Capability | Implemented behavior |
+| --- | --- |
+| Log ingestion and exploration | Validated REST ingestion, persistent PostgreSQL records, service/level/time filters, sorting and pagination |
+| Rule-based detection | Configurable error and warning frequency rules; independent execution and database-level duplicate prevention |
+| Anomaly detection | Historical-window statistical baselines and trained Isolation Forest inference; configurable hybrid assessment and shadow mode |
+| Incident management | Persistent incident evidence, severity, filtering, acknowledge/resolve actions and transactional lifecycle history |
+| Investigation | Same-service temporal correlation and evidence-based root-cause candidate ranking |
+| Web application | Responsive React/TypeScript operations dashboard, log explorer, incident investigation, anomaly and RCA views |
+| Observability | Micrometer metrics, Prometheus scraping and a provisioned Grafana operations dashboard |
+| Engineering quality | Java, Python and frontend tests, real-service integration verification, local security checks, Docker builds and GitHub Actions |
 
-## Planned Technology Stack
+## Architecture
 
-| Component | Technology |
-|---|---|
-| Backend | Java, Spring Boot |
-| Machine Learning | Python, scikit-learn |
-| ML Service | FastAPI |
-| Database | PostgreSQL |
-| Vector Search | pgvector |
-| AI Integration | LLM, Retrieval-Augmented Generation |
-| Containerization | Docker |
-| Cloud Infrastructure | AWS |
-| Observability | Prometheus, Grafana |
-| CI/CD | GitHub Actions |
-| Testing | JUnit, Mockito, Pytest |
+```mermaid
+flowchart LR
+    Logs["Applications / synthetic log generator"] --> API["Spring Boot REST API"]
+    User["Operator"] --> UI["React + nginx"]
+    UI -->|"Same-origin REST proxy"| API
+    API --> DB[(PostgreSQL)]
+    DB --> Rules["Frequency rules"]
+    DB --> Hybrid["Historical log collection / hybrid assessment"]
+    Hybrid <-->|"Features and inference over HTTP"| ML["FastAPI / Isolation Forest"]
+    Rules --> Incidents["Incident persistence"]
+    Hybrid --> Incidents
+    Incidents --> DB
+    DB --> RCA["Correlation and evidence ranking"]
+    RCA --> API
+    API -->|"Micrometer metrics"| Prom["Prometheus"]
+    Prom --> Graf["Grafana"]
+```
 
-## Research Objectives
+The Java backend owns persistence, detection orchestration and incident management. The Python service owns feature extraction, statistical analysis and model inference. PostgreSQL is the system of record; Prometheus and Grafana form a separate operational monitoring layer.
 
-The project will investigate the effectiveness of rule-based
-and machine learning approaches for anomaly detection in
-distributed software systems.
+See [System architecture](docs/architecture.md) for deployment boundaries, data flow and design trade-offs.
 
-Planned evaluation metrics:
+## Technology stack
 
-- Precision
-- Recall
-- F1-score
-- False-positive rate
-- Inference latency
+| Layer | Technologies |
+| --- | --- |
+| Backend | Java 21, Spring Boot 4.2, Spring MVC, Spring Data JPA, Gradle |
+| ML and data processing | Python 3.14, FastAPI, scikit-learn, NumPy, SciPy, joblib |
+| Persistence | PostgreSQL 17, Flyway |
+| Frontend | React, TypeScript, Vite, TanStack Query, nginx |
+| Monitoring | Spring Boot Actuator, Micrometer, Prometheus, Grafana |
+| Verification | JUnit, Mockito, Testcontainers, pytest, unittest, Vitest |
+| Packaging and delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry (version-tag workflow) |
 
-## Development Roadmap
+## Quick start: local full-stack deployment
 
-- [x] Project foundation and architecture
-- [x] Backend service initialization
-- [x] PostgreSQL database integration
+Requirements: Git, Docker Engine/Desktop with Compose, OpenSSL, a shell and sufficient disk space to build the images. For host-side test and replay commands, install Java 21 and Python 3.14. Node 24 is needed only for host-side frontend development.
 
-- [x] Persistent PostgreSQL log storage
-- [x] Database-level pagination
-- [x] Configurable sorting
-- [x] Dynamic JPA Specifications
-- [x] Time-range filtering
-- [x] Query parameter validation
-- [x] PostgreSQL timestamp indexing
-- [x] Automated integration testing
-- [ ] Incident correlation engine
-- [ ] Machine learning anomaly detection
-- [ ] Log ingestion and processing
+Use this procedure on a trusted local machine. The application does not implement authentication or TLS; do not expose its ports publicly.
 
-- [x] Configurable warning-frequency detection
-- [x] Reusable parameterized incident detection query
-- [ ] Extensible multi-rule detection architecture
+### 1. Clone and configure
 
-- [x] Incident domain model and persistence
-- [x] Incident severity and lifecycle
-- [x] Configurable detection rules
-- [x] Rule-based error-frequency detection
-- [x] Scheduled incident detection
-- [x] Database-level incident deduplication
-- [ ] Incident management REST APIs
-- [ ] Incident correlation
-- [ ] Machine learning anomaly detection
-- [ ] AI-powered root cause analysis
+```bash
+git clone https://github.com/ParikshithReddyK/aiops-incident-intelligence-platform.git
+cd aiops-incident-intelligence-platform
 
+# Create local credentials only when the corresponding file is absent.
+(
+  umask 077
+  if [ ! -e .env ]; then
+    printf 'POSTGRES_DB=aiops_db\nPOSTGRES_USER=aiops_user\nPOSTGRES_PASSWORD=%s\nPOSTGRES_PORT=5433\n' \
+      "$(openssl rand -hex 24)" > .env
+  fi
+  if [ ! -e .env.monitoring ]; then
+    printf 'GF_SECURITY_ADMIN_PASSWORD=%s\n' \
+      "$(openssl rand -hex 24)" > .env.monitoring
+  fi
+)
 
-- [x] Configurable error-frequency detection
-- [x] Configurable warning-frequency detection
-- [x] Extensible multi-rule detection architecture
-- [x] Strategy-based detection rule implementations
-- [x] Shared frequency detection executor
-- [x] Independent frequency-rule transactions
-- [x] Detection rule failure isolation
+git check-ignore -v .env .env.monitoring
+```
 
-- [x] Extensible multi-rule detection architecture
-- [x] Independent detection rule transactions
-- [x] Detection rule failure isolation
-- [x] Same-service temporal incident correlation
-- [x] Incident correlation REST API
-- [x] Paginated related incident retrieval
-- [ ] Persistent incident groups
-- [ ] Cross-service dependency correlation
-- [ ] Machine learning service integration
+Preserve existing environment files and database credentials. See [.env.example](.env.example) and the [deployment guide](docs/compose-deployment.md) for configurable settings.
 
+### 2. Build images and provision a compatible model
 
+The serialized estimator and generated datasets are deliberately excluded from Git and the application images. Train a model in the same runtime used for inference:
 
-- [ ] Rule-based incident detection
-- [ ] AI-assisted incident investigation
-- [ ] Monitoring and observability
-- [ ] Cloud deployment and CI/CD
-- [ ] Experimental evaluation
-- [ ] Documentation and stable release
+```bash
+(
+  for service in backend ml-service frontend; do
+    docker build -t "aiops-$service:local" "./$service" || exit 1
+  done
+)
+```
 
-## Data Privacy
+Continue only after all three builds succeed. For a fresh checkout without a model, run the following from the repository root. Do not overwrite or mix existing model files; if a trusted compatible model is already present, reuse it instead.
 
-This project uses publicly available or synthetically generated
-datasets. No proprietary source code, confidential production logs,
-customer information, or credentials will be included.
+```bash
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --mount "type=bind,source=$PWD/ml-service,target=/workspace" \
+  --workdir /workspace \
+  -e HOME=/tmp \
+  -e AIOPS_MODEL_DIR=/workspace/models/isolation_forest \
+  aiops-ml-service:local sh -ec '
+    umask 022
+    python -m app.synthetic_dataset --seed 42
+    python -m app.publish_model --seed 42 --trees 200
+  '
 
+chmod a+rx ml-service/models/isolation_forest
+chmod a+r ml-service/models/isolation_forest/estimator.joblib \
+  ml-service/models/isolation_forest/metadata.json
 
-## Warning Frequency Detection
+test -s ml-service/models/isolation_forest/estimator.joblib
+test -s ml-service/models/isolation_forest/metadata.json
+```
 
-The platform supports configurable warning-frequency
-detection in addition to error-frequency detection.
+The model output directory shown here is the default local model mount. See [Model inference and artifacts](docs/ml-model-inference.md). Load only artifacts from a trusted training process: joblib deserialization is not safe for untrusted files.
 
-| Environment Variable | Default |
-|---|---|
-| AIOPS_WARNING_ENABLED | false |
-| AIOPS_WARNING_THRESHOLD | 100 |
-| AIOPS_WARNING_WINDOW_MINUTES | 5 |
-| AIOPS_WARNING_SEVERITY | MEDIUM |
+### 3. Start and verify all six services
 
-Enable warning detection using:
+Stop any host development processes occupying the same ports first.
 
-    export AIOPS_WARNING_ENABLED=true
+```bash
+export AIOPS_DETECTION_SCHEDULING_ENABLED=false
+export AIOPS_ML_ANALYSIS_SCHEDULING_ENABLED=false
 
-Automatic execution additionally requires the global
-detection switch and scheduler to be enabled.
+docker compose -f docker-compose.yml -f docker-compose.app.yml \
+  -f docker-compose.monitoring.yml -f docker-compose.app-monitoring.yml \
+  up -d --no-build --wait --wait-timeout 240
 
-Each detection rule evaluates its own time window and
-creates incidents independently by rule code.
+bash scripts/verify-compose-deployment.sh --monitoring
+python3 scripts/verify_local_security.py
+```
 
-Database-level duplicate prevention applies to both rules.
+| Service | Local address |
+| --- | --- |
+| AIOps web application | http://127.0.0.1:5173 |
+| Backend health | http://127.0.0.1:8080/actuator/health |
+| ML health | http://127.0.0.1:8000/health |
+| Model metadata | http://127.0.0.1:8000/api/v1/ml/model |
+| Prometheus targets | http://127.0.0.1:9090/targets |
+| Grafana operations dashboard | http://127.0.0.1:3000/d/aiops-operations/ |
 
-## Project Modules
+PostgreSQL is available on the configured loopback port (5433 by default). Grafana uses its locally configured administrator credentials. The frontend serves the SPA and forwards API requests to the backend. The model mounts read-only.
 
-| Module | Description | Status |
-|---|---|---|
-| [Backend](backend/README.md) | Spring Boot application and REST APIs | In development |
-| ML Service | Machine learning anomaly detection | Planned |
-| Infrastructure | Containerization and cloud deployment | Planned |
+To stop the containers while retaining persistent volumes:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.app.yml \
+  -f docker-compose.monitoring.yml -f docker-compose.app-monitoring.yml stop
+```
+
+Avoid `down --volumes` on a stack containing data you want to keep.
+
+## Demonstration: from logs to root-cause evidence
+
+Follow the [end-to-end demo walkthrough](docs/demo-walkthrough.md) for a reproducible, synthetic payment-service failure scenario. The walkthrough generates logs, validates and ingests them, invokes controlled hybrid detection, verifies stored evidence and opens the investigation views.
+
+A recorded local run on December 29, 2026 demonstrated:
+
+- 597 synthetic log events ingested and verified against persisted counts.
+- An anomalous payment-service window with 80 logs, 65 errors and 10 warnings.
+- Both the statistical detector and the Isolation Forest flagged that window.
+- Model anomaly score 0.6929 exceeded the calibrated threshold 0.5476.
+- A persisted incident with hybrid trigger `BOTH`; investigation returned a database-connectivity root-cause candidate with ranking score 100.
+
+The score of 100 is a heuristic evidence ranking, not a probability or proof of causation. Results describe that synthetic demonstration, not an operational production incident.
+
+## Machine learning evaluation
+
+The Isolation Forest model uses four window-level features:
+
+- `error_rate`
+- `warning_rate`
+- `logs_per_minute`
+- `unique_template_ratio`
+
+The model is trained on normal synthetic samples, the anomaly threshold is calibrated on a separate labeled validation set, and the final metrics are measured on a held-out synthetic test set.
+
+| Experiment configuration | Value |
+| --- | ---: |
+| Random seed / trees | 42 / 200 |
+| Training / validation / test rows | 2,000 / 300 / 400 |
+| Model / feature schema version | 1.0 / 1.0 |
+| Calibrated threshold | 0.547552 |
+
+| Held-out synthetic test metric | Result |
+| --- | ---: |
+| Accuracy | 94.50% |
+| Precision | 85.37% |
+| Recall | 87.50% |
+| F1 score | 0.8642 |
+| ROC AUC | 0.9843 |
+| Average precision | 0.9256 |
+
+The recorded test-set confusion matrix was TP = 70, TN = 308, FP = 12 and FN = 10. These results are from the version 1.0 artifact inspected locally. They do not establish accuracy on real telemetry or guarantee that a retrained model will produce identical scores on every platform.
+
+See [training data](docs/ml-training-dataset.md), [training and calibration](docs/ml-model-training.md), [model evaluation and inference](docs/ml-model-inference.md) and [hybrid detection](docs/ml-hybrid-detection.md).
+
+## REST API overview
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/v1/logs` | Ingest a validated log event |
+| GET | `/api/v1/logs/page` | Paginated, filtered logs |
+| GET | `/api/v1/logs/{id}` | Retrieve a log |
+| GET | `/api/v1/incidents` | Paginated, filtered incidents |
+| GET | `/api/v1/incidents/{id}` | Inspect an incident |
+| PATCH | `/api/v1/incidents/{id}/acknowledge` | Acknowledge an incident |
+| PATCH | `/api/v1/incidents/{id}/resolve` | Resolve an incident |
+| GET | `/api/v1/incidents/{id}/history` | Lifecycle audit timeline |
+| GET | `/api/v1/incidents/{id}/related` | Temporally related incidents |
+| GET | `/actuator/health` | Backend health |
+| GET | `/api/v1/ml/model` (ML service) | Active model metadata |
+
+Anomaly evidence and root-cause results are available in the incident investigation interface. See the [API reference](docs/api-reference.md), [hybrid incident evidence](docs/ml-hybrid-incident-persistence.md) and [RCA API design](docs/root-cause-analysis.md) for details.
+
+Example read-only query:
+
+```bash
+curl -fsS 'http://127.0.0.1:8080/api/v1/logs/page?level=ERROR&page=0&size=5' \
+  | python3 -m json.tool
+```
+
+## Testing and release gates
+
+From the repository root, with Docker available and the correct host runtimes:
+
+```bash
+(cd backend && ./gradlew clean build)
+
+(cd ml-service && python3.14 -m venv .venv && \
+  .venv/bin/python -m pip install -r requirements-dev.txt \
+    -r requirements-ml.txt -c model-runtime-constraints.txt && \
+  .venv/bin/python -m pytest -q)
+
+(cd frontend && npm ci && npm run typecheck && npm test && npm run build)
+
+ml-service/.venv/bin/python -m pytest -q scripts/tests
+python3 scripts/verify_local_security.py --repository-only
+```
+
+Run real-service checks with the full Compose stack running:
+
+```bash
+bash scripts/verify-compose-deployment.sh --monitoring
+python3 scripts/verify_local_security.py
+AIOPS_ML_URL=http://127.0.0.1:8000 bash scripts/verify-live-hybrid.sh
+```
+
+GitHub Actions runs independent component tests, builds the three application images, trains a synthetic model in the inference runtime and exercises a disposable full stack. It checks container safeguards, gateway routing, monitoring and all three opt-in live hybrid tests. Version tags enable delivery of the verified images to GHCR only after the upstream gates succeed.
+
+See [CI/CD](docs/ci-cd.md) and [release validation](docs/release-validation.md). The workflow publishes container images, not a deployment to a cloud account.
+
+## Repository layout
+
+```text
+backend/       Java REST API, incident engine, persistence, RCA and tests
+ml-service/    Python feature extraction, anomaly detection, training and inference
+frontend/      React/TypeScript application and tests
+monitoring/    Prometheus and Grafana configuration
+scripts/       Synthetic demo, verification and tooling
+docs/          Architecture, API, operations, ML and deployment guides
+.github/       Automated CI/CD workflow
+```
 
 ## Documentation
 
-- [System Architecture](docs/architecture.md)
-- [Database Setup](docs/database-setup.md)
-- [System Requirements](docs/requirements.md)
-- [Backend Development Guide](backend/README.md)
-- [API Reference](docs/api-reference.md)
+| Topic | Guide |
+| --- | --- |
+| Architecture and requirements | [Architecture](docs/architecture.md) · [Original requirements](docs/requirements.md) |
+| APIs and data | [API reference](docs/api-reference.md) · [Database setup](docs/database-setup.md) |
+| Development | [Backend](backend/README.md) · [ML service](ml-service/README.md) · [Frontend](frontend/README.md) |
+| Detection and investigation | [ML orchestration](docs/ml-anomaly-orchestration.md) · [Hybrid detection](docs/ml-hybrid-detection.md) · [Root cause](docs/root-cause-analysis.md) |
+| Interface | [Intelligence views](docs/frontend-intelligence.md) · [Operations analytics](docs/frontend-operations-analytics.md) |
+| Operations | [Containerization](docs/application-containerization.md) · [Compose deployment](docs/compose-deployment.md) · [Monitoring](docs/monitoring-stack.md) |
+| Reproducible walkthrough | [Demo](docs/demo-walkthrough.md) · [Live replay](docs/demo-ml-replay.md) |
+| Delivery | [CI/CD](docs/ci-cd.md) · [Release validation](docs/release-validation.md) · [Changelog](CHANGELOG.md) |
 
-## Project Status
+## Limits and future work
 
-Active development — December 2026.
+- The platform uses synthetic datasets. Representative real-world evaluation, drift monitoring and performance/load benchmarking remain future work.
+- Correlation is limited to same-service temporal proximity. Distributed tracing, dependency graphs and cross-service correlation are not implemented.
+- Root-cause analysis ranks deterministic evidence; it is not an LLM/RAG assistant, causal proof or automated remediation system.
+- Fixed-window scheduling has no guaranteed historical-window recovery or late-event handling across missed windows.
+- This is a single-host local deployment. Authentication, role-based authorization, TLS, tenant isolation, secure production secret management, log retention/redaction, backups and comprehensive vulnerability scanning are not implemented.
+- AWS deployment, vector search and retrieval-augmented generation are possible future extensions, not delivered capabilities.
+
+No proprietary customer data, confidential production logs, credentials, generated datasets or trained model binaries are required in the repository. Use synthetic data for portfolio demonstrations. The security verifier covers selected checks, not a comprehensive audit.
 
 ## Author
 
-Kumbam Parikshith Reddy
+**Kumbam Parikshith Reddy**
+
+Independent portfolio project initiated December 2026.
